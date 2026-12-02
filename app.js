@@ -11,12 +11,20 @@ function diagram(chord){
  const x=f=>left+(f-.5)*step;
  // Materials stay below the exact fret/string coordinates used by the fingering data.
  const defs=`<defs>
- <linearGradient id="${id}-wood" x2="0" y2="1"><stop stop-color="#38251f"/><stop offset=".45" stop-color="#201916"/><stop offset="1" stop-color="#463127"/></linearGradient>
+ <linearGradient id="${id}-wood" x2="0" y2="1"><stop stop-color="#b28259"/><stop offset=".18" stop-color="#96623e"/><stop offset=".62" stop-color="#aa734b"/><stop offset="1" stop-color="#78472b"/></linearGradient>
  <linearGradient id="${id}-metal"><stop stop-color="#716d66"/><stop offset=".35" stop-color="#f4f0e6"/><stop offset=".65" stop-color="#c1bbb1"/><stop offset="1" stop-color="#68655f"/></linearGradient>
- <filter id="${id}-grain" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .5" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feColorMatrix type="matrix" values=".20 0 0 0 .06 0 .12 0 0 .04 0 0 .08 0 .035 0 0 0 0 1"/></filter>
+ <filter id="${id}-grain" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".009 .14" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feColorMatrix type="matrix" values=".70 0 0 0 .05 0 .38 0 0 .03 0 0 .17 0 .02 0 0 0 0 1"/></filter>
+ <clipPath id="${id}-face"><rect x="22" y="4" width="252" height="102" rx="2"/></clipPath>
+ <linearGradient id="${id}-edge" x2="0" y2="1"><stop stop-color="#b58a5c"/><stop offset=".5" stop-color="#70482c"/><stop offset="1" stop-color="#4b2e1c"/></linearGradient>
  <pattern id="${id}-winding" width="1.8" height="4" patternUnits="userSpaceOnUse"><path d="m0 0 1 4" stroke="#554c40" stroke-opacity=".55" stroke-width=".45"/></pattern>
  </defs>`;
- let board=`<rect x="22" y="4" width="252" height="102" rx="2" fill="url(#${id}-wood)" filter="url(#${id}-grain)" stroke="#6d5849" stroke-width="1"/>`;
+ // A warm wooden face sits above a visible lower edge; texture overlays the face
+ // instead of replacing its lighting, so the neck stays legible on small screens.
+ let board=`<rect x="22" y="6" width="255" height="104" rx="3" fill="url(#${id}-edge)" stroke="#60402a" stroke-width=".7"/>
+ <rect x="22" y="4" width="252" height="102" rx="2" fill="url(#${id}-wood)"/>
+ <g clip-path="url(#${id}-face)"><rect x="22" y="4" width="252" height="102" filter="url(#${id}-grain)" opacity=".42"/>
+ <path d="M22 24C78 14 108 30 160 20S240 9 274 18M22 28C78 18 108 34 160 24S240 13 274 22M22 58C85 72 116 48 180 58S242 70 274 62M22 62C85 76 116 52 180 62S242 74 274 66M22 86C70 78 110 95 164 87S232 77 274 86" fill="none" stroke="#482712" stroke-opacity=".25" stroke-width=".9"/>
+ </g><path d="M24 5H272" stroke="#e7c295" stroke-width="1.3"/><path d="M24 105H272" stroke="#d5aa79" stroke-width="1"/><path d="M275 7V107" stroke="#d0a071" stroke-opacity=".65" stroke-width="1"/>`;
  for(const f of [3,5,7,9,12])if(f<=frets){
   for(const y of f===12?[38.5,72.5]:[55.5])board+=`<circle cx="${x(f)}" cy="${y}" r="2.8" fill="#cbbbad" stroke="#9b8d80" stroke-width=".4"/>`;
  }
@@ -31,7 +39,7 @@ function diagram(chord){
   const cx=x(song.capo+Number(v));
   marks+='<circle cx="'+cx+'" cy="'+y+'" r="10.5" fill="'+colors[f]+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y+'" fill="white" font-size="15" font-weight="bold">'+' 人中薬小'[f]+'</text>';
  }
- for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="118" font-size="15">'+f+'</text>';
+ for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="120" font-size="15">'+f+'</text>';
  const bar=song.capo?`<rect x="${x(song.capo)-3}" y="2" width="6" height="106" rx="2" fill="url(#${id}-metal)" stroke="#403c37" stroke-width=".7"/>`:'';
  return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'" viewBox="0 0 282 130">'+defs+board+strings+bar+marks+'</svg>';
 }
