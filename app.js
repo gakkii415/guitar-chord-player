@@ -6,7 +6,6 @@ const fingerColor='#0066cc';
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 let contentTime=0,syncing=false;
-let chordDurations=[],durationScale=1;
 const guitar=new GuitarAudio();
 let requestedRate=1,soundRequest=0;
 // Pixel coordinates measured on the original brown fretboard photograph.
@@ -14,7 +13,7 @@ let requestedRate=1,soundRequest=0;
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
  frets:[66,333,592,834,1063,1280,1496,1694,1887,2065],
  strings:[182,251,322,399,473,548]};
-function diagram(chord,duration=0){
+function diagram(chord,showCountdown=false){
  const fingering=fingerings()[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
  const [shape,fingers]=fingering||['xxxxxx','000000'];
  const first=song.displayStart;
@@ -39,24 +38,15 @@ function diagram(chord,duration=0){
  for(let f=first;f<=frets;f++)marks+='<text x="'+x(f)+'" y="'+(boardHeight+18)+'" font-size="15">'+f+'</text>';
  const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="${boardHeight+4}" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
  const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="${boardHeight}" viewBox="${cropLeft} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=12" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
- const durationBar='<g class="chord-duration" aria-hidden="true"><rect x="22" y="'+(boardHeight+32)+'" width="252" height="3" rx="1.5"/><rect class="duration-fill" x="22" y="'+(boardHeight+32)+'" width="'+(252*duration/durationScale)+'" height="3" rx="1.5"/></g>';
- return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）、原速での長さ'+duration.toFixed(1)+'秒" viewBox="0 0 282 '+(boardHeight+40)+'">'+board+bar+marks+durationBar+'</svg>';
+ const countdownBar=showCountdown?'<g class="next-countdown" aria-hidden="true"><rect x="22" y="'+(boardHeight+32)+'" width="252" height="3" rx="1.5"/><rect id="next-change-fill" x="22" y="'+(boardHeight+32)+'" width="0" height="3" rx="1.5"/></g>':'';
+ return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）" viewBox="0 0 282 '+(boardHeight+40)+'">'+board+bar+marks+countdownBar+'</svg>';
 }
-function measureChordDurations(){
- chordDurations=Array(events.length).fill(0);
- for(let i=0;i<events.length;){
-  let end=i+1;while(end<events.length&&events[end].c===events[i].c)end++;
-  const duration=end<events.length?Math.max(0,events[end].t-events[i].t):0;
-  chordDurations.fill(duration,i,end);i=end;
- }
- durationScale=Math.max(1,...chordDurations);
-}
-function card(index,label,active){
+function card(index,label,active,showCountdown=false){
  const e=events[index];
  if(!e||(!active&&e.c==='終了'))return '';
  if(e.c==='終了')return '<article class="chord active chord-ended" aria-current="step"><div class="name"><h2 class="long-name">演奏終了</h2></div></article>';
  const state=active?' aria-current="step"':'';
- return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!fingerings()[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c,chordDurations[index])+'<div class="cue">'+(e?.cue?(fingerings()[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
+ return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!fingerings()[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c,showCountdown)+'<div class="cue">'+(e?.cue?(fingerings()[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
 function clearCardMotion(){
@@ -81,7 +71,7 @@ function render(raw,animate=false){
   const outgoing=advance?$('cards').firstElementChild:null;
   const outgoingWidth=outgoing?.getBoundingClientRect().width;
   // Commit the new chord immediately. Motion never queues or delays playback/rendering.
-  $('cards').innerHTML=card(i,'現在のコード',true)+card(j,'次',false)+card(k,'その次',false);
+  $('cards').innerHTML=card(i,'現在のコード',true)+card(j,'次',false,true)+card(k,'その次',false);
   $('part').textContent=e.part;last=i;
   if(advance&&oldNextTop!=null){
    const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
@@ -105,6 +95,9 @@ function render(raw,animate=false){
  const from=events[first].t,next=events[end],remaining=next?Math.max(0,next.t-t):0;
  const percent=next?100*Math.max(0,Math.min(1,remaining/(next.t-from))):0;
  $('progress').style.width=percent+'%';
+ // The next card counts down the current chord, using the same trusted clock.
+ const nextFill=$('next-change-fill');
+ if(nextFill)nextFill.setAttribute('width',252*percent/100);
  $('countdown').textContent=next?remaining.toFixed(1)+'秒':'—';
  $('count-track').setAttribute('aria-valuenow',Math.round(percent));
  $('count-track').setAttribute('aria-valuetext',next?'切り替えまで'+remaining.toFixed(1)+'秒':'次のコードはありません');
@@ -138,7 +131,6 @@ function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  const evidence=$('score-evidence'),ref=timedScores[song.id];
  if(ref){const link=document.createElement('a');link.href=ref.source;link.target='_blank';link.rel='noopener';link.textContent='同じ動画の同期譜';evidence.replaceChildren(link);}
  else evidence.textContent='従来の譜面データ';
- measureChordDurations();
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
 last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$('song').value=song.id;

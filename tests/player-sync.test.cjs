@@ -35,7 +35,7 @@ function app(){
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
  const state=(value,time=current().time)=>{const p=current();p.state=value;p.time=time;p.options.events.onStateChange({target:p,data:value});};
- const snapshot=()=>JSON.stringify(['cards','clock','part','countdown','progress'].map(id=>{const e=element(id);return[e.innerHTML,e.textContent,e.style.width]}));
+ const snapshot=()=>JSON.stringify(['cards','clock','part','countdown','progress','next-change-fill'].map(id=>{const e=element(id);return[e.innerHTML,e.textContent,e.style.width,e.attributes.width]}));
  return{run,current,ready,state,snapshot,element};
 }
 
@@ -103,17 +103,22 @@ test('finger markers stay separated on every song and fingering',()=>{
  assert(checked>100);
 });
 
-test('duration bars compare full chord runs on a fixed scale, not remaining time',()=>{
- const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'G'},{t:4,c:'C'},{t:5,c:'休み'},{t:6,c:'C'},{t:8,c:'終了'}];measureChordDurations();last=-1;render(0);`);
- const widths=()=>[...a.element('cards').innerHTML.matchAll(/class="duration-fill"[^>]* width="([\d.]+)"/g)].map(m=>Number(m[1]));
- assert.deepEqual(widths(),[252,63,63]);
- a.run('render(2.5)');assert.deepEqual(widths(),[252,63,63]);
+test('only the next card counts down the full current run and resets at the change',()=>{
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'G'},{t:4,c:'C'},{t:5,c:'休み'},{t:6,c:'C'},{t:8,c:'終了'}];last=-1;render(0);`);
+ const width=()=>Number(a.element('next-change-fill').attributes.width);
+ const bars=()=>[...a.element('cards').innerHTML.matchAll(/class="next-countdown"/g)].length;
+ assert.equal(bars(),1);assert.equal(width(),252);
+ a.run('render(2.5)');assert.equal(width(),94.5);
+ assert.equal(a.element('progress').style.width,'37.5%');
  assert.equal(a.element('countdown').textContent,'1.5秒');
- assert.match(a.element('cards').innerHTML,/現在のコード/);
+ a.run('render(3.999)');assert(width()<.1);
+ a.run('render(4)');assert.equal(width(),252);assert.equal(bars(),1);
+ assert.match(a.element('cards').innerHTML,/<h2>C<\/h2>/);
+ a.run('render(6)');assert.equal(bars(),0);
 });
 
 test('missing future chords and the end sentinel have no empty fretboards',()=>{
- const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'C'},{t:4,c:'終了'}];measureChordDurations();last=-1;render(0);`);
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'C'},{t:4,c:'終了'}];last=-1;render(0);`);
  const boardCount=()=>[...a.element('cards').innerHTML.matchAll(/class="fretboard-image"/g)].length;
  assert.equal(boardCount(),2);
  a.run('render(2)');assert.equal(boardCount(),1);
@@ -121,7 +126,7 @@ test('missing future chords and the end sentinel have no empty fretboards',()=>{
 });
 
 test('real blank and rest events keep the same fretboard as playable chords',()=>{
- const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:''},{t:3,c:'休み'},{t:4,c:'C'},{t:6,c:'終了'}];measureChordDurations();last=-1;render(2);`);
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:''},{t:3,c:'休み'},{t:4,c:'C'},{t:6,c:'終了'}];last=-1;render(2);`);
  const html=a.element('cards').innerHTML;
  assert.equal([...html.matchAll(/class="fretboard-image"/g)].length,3);
  assert.equal([...html.matchAll(/指板（押さえるコードなし）/g)].length,2);

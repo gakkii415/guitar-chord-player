@@ -34,8 +34,7 @@ time,output{font-variant-numeric:tabular-nums}time{font-size:14px;font-weight:50
 .name h2{font-size:44px;letter-spacing:-1px;font-weight:600;line-height:1.1;margin:0;white-space:nowrap}
 .name h2.long-name{font-size:28px;letter-spacing:-.7px}.name h2.extended-name{font-size:23px}
 .diagram{min-width:0}.diagram>svg{width:100%;height:216px;display:block}
-.chord-duration{fill:#dedee3}.chord-duration .duration-fill{fill:#86868b}
-.active .duration-fill{fill:var(--blue)}
+.next-countdown{fill:#dedee3}#next-change-fill{fill:var(--blue)}
 .duration-guide{font-size:11px;line-height:1.6;color:var(--muted);text-align:center;margin:6px 0 0}
 .chord-ended{min-height:100px;grid-template-columns:1fr}
 .cue{height:40px;overflow:hidden;text-align:center;font-size:14px;line-height:20px;color:var(--ink);margin-top:4px}
