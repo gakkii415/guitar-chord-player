@@ -3,40 +3,73 @@ const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 function save(key,value){try{localStorage.setItem(key,value)}catch{}}
 const colors=['','#ad302a','#805400','#315e96','#714682'];
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
-let song,events,player,ready=false,last=-1,shift=0;
+let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 function diagram(chord){
  if(!shapes[chord])return '';
  const [shape,fingers]=shapes[chord];
- const frets=song.displayFrets, left=22, step=252/frets;
+ const frets=song.displayFrets,left=22,step=252/frets,id='neck-'+(++diagramId);
  const x=f=>left+(f-.5)*step;
- let grid='',marks='';
- for(let f=0;f<=frets;f++)grid+='<path d="M'+(left+f*step)+' 13v85" stroke-width="'+(f?1.3:2.5)+'"/>';
+ // Materials stay below the exact fret/string coordinates used by the fingering data.
+ const defs=`<defs>
+ <linearGradient id="${id}-wood" x2="0" y2="1"><stop stop-color="#38251f"/><stop offset=".45" stop-color="#201916"/><stop offset="1" stop-color="#463127"/></linearGradient>
+ <linearGradient id="${id}-metal"><stop stop-color="#716d66"/><stop offset=".35" stop-color="#f4f0e6"/><stop offset=".65" stop-color="#c1bbb1"/><stop offset="1" stop-color="#68655f"/></linearGradient>
+ <filter id="${id}-grain" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .5" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feColorMatrix type="matrix" values=".20 0 0 0 .06 0 .12 0 0 .04 0 0 .08 0 .035 0 0 0 0 1"/></filter>
+ <pattern id="${id}-winding" width="1.8" height="4" patternUnits="userSpaceOnUse"><path d="m0 0 1 4" stroke="#554c40" stroke-opacity=".55" stroke-width=".45"/></pattern>
+ </defs>`;
+ let board=`<rect x="22" y="4" width="252" height="102" rx="2" fill="url(#${id}-wood)" filter="url(#${id}-grain)" stroke="#6d5849" stroke-width="1"/>`;
+ for(const f of [3,5,7,9,12])if(f<=frets){
+  for(const y of f===12?[38.5,72.5]:[55.5])board+=`<circle cx="${x(f)}" cy="${y}" r="2.8" fill="#cbbbad" stroke="#9b8d80" stroke-width=".4"/>`;
+ }
+ for(let f=0;f<=frets;f++)board+=`<rect x="${left+f*step-1}" y="4" width="${f?2:3}" height="102" rx=".8" fill="${f?'url(#'+id+'-metal)':'#e4ddc9'}"/>`;
+ let strings='',marks='';
  for(let j=0;j<6;j++){
-  const y=13+j*17,k=5-j,v=shape[k],f=Number(fingers[k]);
-  grid+='<path d="M'+left+' '+y+'h252"/>';
+  const y=13+j*17,k=5-j,v=shape[k],f=Number(fingers[k]),weight=.65+j*.18;
+  strings+=`<path d="M22 ${y+.8}h252" stroke="#0b0907" stroke-opacity=".7" stroke-width="${weight+1}"/><path d="M22 ${y}h252" stroke="${j<3?'#e1e0da':'#c3b59b'}" stroke-width="${weight}"/>`;
+  if(j>=3)strings+=`<rect x="22" y="${y-weight/2}" width="252" height="${weight}" fill="url(#${id}-winding)"/>`;
   if(!f){marks+='<text x="10" y="'+y+'" font-size="16">'+(v==='x'?'×':'○')+'</text>';continue;}
   const cx=x(song.capo+Number(v));
-  marks+='<circle cx="'+cx+'" cy="'+y+'" r="10.5" fill="'+colors[f]+'"/><text x="'+cx+'" y="'+y+'" fill="white" font-size="15" font-weight="bold">'+' 人中薬小'[f]+'</text>';
+  marks+='<circle cx="'+cx+'" cy="'+y+'" r="10.5" fill="'+colors[f]+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y+'" fill="white" font-size="15" font-weight="bold">'+' 人中薬小'[f]+'</text>';
  }
- for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="113" font-size="15">'+f+'</text>';
- const bar=song.capo?'<path stroke="#bc806c" stroke-width="6" d="M'+x(song.capo)+' 5v101"/>':'';
- return '<svg role="img" aria-label="'+chord+'の指板図" viewBox="0 0 282 125">'+bar+'<g fill="none" stroke="#4a535c">'+grid+'</g>'+marks+'</svg>';
+ for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="118" font-size="15">'+f+'</text>';
+ const bar=song.capo?`<rect x="${x(song.capo)-3}" y="2" width="6" height="106" rx="2" fill="url(#${id}-metal)" stroke="#403c37" stroke-width=".7"/>`:'';
+ return '<svg role="img" aria-label="'+chord+'の指板図" viewBox="0 0 282 130">'+defs+board+strings+bar+marks+'</svg>';
 }
 function card(e,label,active){
  const state=active?' aria-current="step"':'';
  return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!shapes[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+(diagram(e?.c)||'<div class="idle-diagram" aria-hidden="true"><svg viewBox="0 0 112 72" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 16h96M8 24h96M8 32h96M8 40h96M8 48h96M8 56h96"/></svg></div>')+'<div class="cue">'+(e?.cue||'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
-function render(raw){const t=Math.max(0,raw+shift),i=position(t),e=events[i];if(i!==last){
- let j=i+1;while(j<events.length&&events[j].c===e.c)j++;
- let k=j+1;while(k<events.length&&events[k].c===events[j].c)k++;
- $('cards').innerHTML=card(e,'今押さえる',true)+card(events[j],'次',false)+card(events[k],'その次',false);$('part').textContent=e.part;last=i;}
- $('clock').textContent=fmt(raw);let first=i,end=i+1;while(first>0&&events[first-1].c===e.c)first--;while(end<events.length&&events[end].c===e.c)end++;const from=events[first].t,next=events[end];$('progress').style.width=(next?100*Math.max(0,Math.min(1,(next.t-t)/(next.t-from))):0)+'%';}
-function tick(){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0);}
-function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick();}
+function render(raw,animate=false){
+ const t=Math.max(0,raw+shift),i=position(t),e=events[i];
+ if(i!==last){
+  let j=i+1;while(j<events.length&&events[j].c===e.c)j++;
+  let k=j+1;while(k<events.length&&events[k].c===events[j].c)k++;
+  let previousNext=last+1;
+  if(last>=0)while(previousNext<events.length&&events[previousNext].c===events[last].c)previousNext++;
+  const advance=animate&&last>=0&&i===previousNext&&lastRaw!==null&&raw>=lastRaw&&raw-lastRaw<=.35&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const oldNextTop=advance?$('cards').children[1]?.getBoundingClientRect().top:null;
+  // Commit the new chord immediately. Motion never queues or delays playback/rendering.
+  $('cards').innerHTML=card(e,'今押さえる',true)+card(events[j],'次',false)+card(events[k],'その次',false);
+  $('part').textContent=e.part;last=i;
+  if(advance&&oldNextTop!=null){
+   const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
+   rows.forEach((row,index)=>{
+    for(const content of row.querySelectorAll('.name h2,.diagram'))content.animate(
+     index<2?[{transform:`translateY(${distance}px)`},{transform:'translateY(0)'}]:[{transform:'translateY(12px)',opacity:0},{transform:'translateY(0)',opacity:1}],
+     {duration:80,easing:'cubic-bezier(.2,.8,.2,1)'}
+    );
+   });
+  }
+ }
+ lastRaw=raw;$('clock').textContent=fmt(raw);
+ let first=i,end=i+1;while(first>0&&events[first-1].c===e.c)first--;while(end<events.length&&events[end].c===e.c)end++;
+ const from=events[first].t,next=events[end];$('progress').style.width=(next?100*Math.max(0,Math.min(1,(next.t-t)/(next.t-from))):0)+'%';
+}
+function tick(animate=true){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0,animate);}
+function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick(false);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  song.displayFrets=Math.max(4,...events.flatMap(e=>shapes[e.c]?[...shapes[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
-last=-1;save('practice-song',song.id);$('song').value=song.id;
+last=-1;lastRaw=null;save('practice-song',song.id);$('song').value=song.id;
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
  let prev='';for(const e of events){if(e.part!==prev&&e.c!=='終了'&&e.c!=='待機')$('jump').add(new Option(fmt(e.t)+'　'+e.part,e.t));prev=e.part;}
@@ -56,8 +89,8 @@ function mountPlayer(){
  document.querySelector('.video').replaceChildren(frame);
  if(!window.YT?.Player)return;
  player=new YT.Player(frame,{events:{
-  onReady:e=>{if(song.video!==chosen||e.target!==player)return;ready=true;$('go').disabled=false;tick();},
-  onStateChange:e=>{if(e.target!==player)return;if(e.data===1)$('msg').textContent='再生位置に同期中';tick();},
+  onReady:e=>{if(song.video!==chosen||e.target!==player)return;ready=true;$('go').disabled=false;tick(false);},
+  onStateChange:e=>{if(e.target!==player)return;if(e.data===1)$('msg').textContent='再生位置に同期中';tick(false);},
   onError:e=>{if(e.target===player)$('msg').textContent='YouTubeの再生エラー（'+e.data+'）。YouTubeで開くこともできます。';}
  }});
 }
