@@ -8,7 +8,7 @@ for (const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
 }
 const {songs, timedScores, shapes} = vm.runInContext('({songs,timedScores,shapes})',context);
-const legacy = new Set('tadakiminihare one-last-kiss shanghai-honey moves-like-jagger payphone the-middle tie-me-down happy-now yoru-odoriko hadaka-live seven-explicit buriki k-bump'.split(' '));
+const legacy = new Set('one-last-kiss shanghai-honey moves-like-jagger payphone the-middle tie-me-down happy-now yoru-odoriko hadaka-live seven-explicit buriki k-bump'.split(' '));
 function pitch(name) {
   const note = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[name[0]];
   return (note + ({'#':1,'♭':-1,b:-1}[name[1]] || 0) + 12) % 12;
@@ -29,7 +29,7 @@ test('new scores identify the recording and carry chord/time pairs',()=>{
       const form=(s.shapes||shapes)[e.c][0];
       const notes=[...form].flatMap((f,j)=>f==='x'?[]:[([4,9,2,7,11,4][j]+s.capo+Number(f))%12]);
       const quality=harmony.split('/')[0].replace(/^[A-G][#♭b]?/,'');
-      const intervals={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],dim:[0,3,6],add9:[0,2,4,7]}[quality];
+      const intervals={'':[0,4,7],m:[0,3,7],m7:[0,3,7,10],'7':[0,4,7,10],dim:[0,3,6],add9:[0,2,4,7]}[quality];
       assert.ok(intervals,'Unreviewed chord quality: '+quality);
       const expected=new Set(intervals.map(v=>(v+pitch(harmony))%12));
       assert.deepEqual(new Set(notes),expected,s.id+' chord at beat '+beat);
