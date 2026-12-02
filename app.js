@@ -6,6 +6,7 @@ const fingerColor='#0066cc';
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 let contentTime=0,syncing=false;
+let chordDurations=[],durationScale=1;
 const guitar=new GuitarAudio();
 let requestedRate=1,soundRequest=0;
 // Pixel coordinates measured on the original brown fretboard photograph.
@@ -13,31 +14,49 @@ let requestedRate=1,soundRequest=0;
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
  frets:[66,333,592,834,1063,1280,1496,1694,1887,2065],
  strings:[182,251,322,399,473,548]};
-function diagram(chord){
+function diagram(chord,duration=0){
  const fingering=fingerings()[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
  const [shape,fingers]=fingering||['xxxxxx','000000'];
  const first=song.displayStart;
  const cropLeft=first===1?neckPhoto.left:neckPhoto.frets[first-1]-8;
  const cropWidth=neckPhoto.frets[frets]+9-cropLeft;
  const scale=252/cropWidth,boardHeight=neckPhoto.heightCrop*scale;
+ const stringGap=Math.min(...neckPhoto.strings.slice(1).map((value,index)=>value-neckPhoto.strings[index]))*scale;
+ const fingerRadius=Math.min(7,stringGap*.44),fingerText=fingerRadius*1.5;
  const x=f=>22+((neckPhoto.frets[f-1]+neckPhoto.frets[f])/2-cropLeft)*scale;
  const y=j=>4+(neckPhoto.strings[j]-neckPhoto.top)*scale;
  let marks='';
  for(let j=0;j<6;j++){
   if(!fingering)continue;
   const k=5-j,v=shape[k],finger=Number(fingers[k]);
-  if(!finger){marks+='<text x="10" y="'+y(j)+'" font-size="16">'+(v==='x'?'×':'○')+'</text>';continue;}
+  if(!finger){
+   marks+=v==='x'?'<text x="10" y="'+y(j)+'" font-size="'+Math.min(13,stringGap*.85)+'">×</text>':'<circle class="open-string" cx="10" cy="'+y(j)+'" r="'+fingerRadius+'" fill="none" stroke="currentColor" stroke-width=".8"/>';
+   continue;
+  }
   const cx=x(song.capo+Number(v));
-  marks+='<circle cx="'+cx+'" cy="'+y(j)+'" r="9" fill="'+fingerColor+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y(j)+'" fill="white" font-size="12.5" font-weight="bold">'+' 人中薬小'[finger]+'</text>';
+  marks+='<circle class="finger-marker" cx="'+cx+'" cy="'+y(j)+'" r="'+fingerRadius+'" fill="'+fingerColor+'" stroke="white" stroke-width=".8"/><text x="'+cx+'" y="'+y(j)+'" fill="white" font-size="'+fingerText+'" font-weight="bold">'+' 人中薬小'[finger]+'</text>';
  }
  for(let f=first;f<=frets;f++)marks+='<text x="'+x(f)+'" y="'+(boardHeight+18)+'" font-size="15">'+f+'</text>';
  const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="${boardHeight+4}" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
  const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="${boardHeight}" viewBox="${cropLeft} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=12" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
- return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）" viewBox="0 0 282 '+(boardHeight+30)+'">'+board+bar+marks+'</svg>';
+ const durationBar='<g class="chord-duration" aria-hidden="true"><rect x="22" y="'+(boardHeight+32)+'" width="252" height="3" rx="1.5"/><rect class="duration-fill" x="22" y="'+(boardHeight+32)+'" width="'+(252*duration/durationScale)+'" height="3" rx="1.5"/></g>';
+ return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）、原速での長さ'+duration.toFixed(1)+'秒" viewBox="0 0 282 '+(boardHeight+40)+'">'+board+bar+marks+durationBar+'</svg>';
 }
-function card(e,label,active){
+function measureChordDurations(){
+ chordDurations=Array(events.length).fill(0);
+ for(let i=0;i<events.length;){
+  let end=i+1;while(end<events.length&&events[end].c===events[i].c)end++;
+  const duration=end<events.length?Math.max(0,events[end].t-events[i].t):0;
+  chordDurations.fill(duration,i,end);i=end;
+ }
+ durationScale=Math.max(1,...chordDurations);
+}
+function card(index,label,active){
+ const e=events[index];
+ if(!e||(!active&&e.c==='終了'))return '';
+ if(e.c==='終了')return '<article class="chord active chord-ended" aria-current="step"><div class="name"><h2 class="long-name">演奏終了</h2></div></article>';
  const state=active?' aria-current="step"':'';
- return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!fingerings()[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c)+'<div class="cue">'+(e?.cue?(fingerings()[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
+ return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!fingerings()[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c,chordDurations[index])+'<div class="cue">'+(e?.cue?(fingerings()[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
 function clearCardMotion(){
@@ -62,7 +81,7 @@ function render(raw,animate=false){
   const outgoing=advance?$('cards').firstElementChild:null;
   const outgoingWidth=outgoing?.getBoundingClientRect().width;
   // Commit the new chord immediately. Motion never queues or delays playback/rendering.
-  $('cards').innerHTML=card(e,'今押さえる',true)+card(events[j],'次',false)+card(events[k],'その次',false);
+  $('cards').innerHTML=card(i,'現在のコード',true)+card(j,'次',false)+card(k,'その次',false);
   $('part').textContent=e.part;last=i;
   if(advance&&oldNextTop!=null){
    const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
@@ -116,6 +135,7 @@ function tick(animate=true){
 }
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');guitar.stop();render(contentTime);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
+ measureChordDurations();
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
 last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$('song').value=song.id;
@@ -150,12 +170,12 @@ function soundControls(message){
 }
 $('guitar-toggle').onclick=async()=>{
  const request=++soundRequest;
- if(guitar.enabled){guitar.disable();soundControls('コードとカポに合わせて鳴らします。');return;}
- // enable() resumes audio synchronously in this user gesture before loading files.
- const enabling=guitar.enable();soundControls('ギター音を読み込んでいます…');
+ if(guitar.enabled){guitar.disable();soundControls('コードが変わるときに、電子音で一度鳴らします。');return;}
+ // Resume audio directly in this user gesture (including iOS).
+ const enabling=guitar.enable();soundControls('ガイド音を準備しています…');
  try{
   const enabled=await enabling;if(request!==soundRequest)return;
-  if(enabled){soundControls('コード譜の拍に合わせて再生します。');tick(false);}
+  if(enabled){soundControls('コードが変わるときに、電子音で一度鳴らします。');tick(false);}
  }catch{if(request===soundRequest)soundControls('音を準備できませんでした。もう一度オンにしてください。');}
 };
 $('guitar-volume').oninput=()=>{

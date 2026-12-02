@@ -4,7 +4,7 @@ body{margin:0;color:var(--ink);background:var(--white);font-family:-apple-system
 .page-width{width:min(1180px,100% - 80px);margin-inline:auto}
 .app-bar{border-bottom:1px solid #ebebed}
 .app-bar .page-width{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:16px}
-.app-name{font-size:17px;font-weight:600;letter-spacing:-.4px}.app-note{font-size:12px;color:var(--muted)}
+.app-name{font-size:17px;font-weight:600;letter-spacing:-.4px}
 .song-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:32px}
 .song-info{min-width:0}.song-info h1{font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:1.2;margin:0;overflow-wrap:anywhere}
 #artist{display:block;margin-top:8px;color:var(--muted);font-size:17px}
@@ -33,7 +33,11 @@ time,output{font-variant-numeric:tabular-nums}time{font-size:14px;font-weight:50
 .active .name small{color:var(--link)}.active .name small::before{background:var(--blue)}
 .name h2{font-size:44px;letter-spacing:-1px;font-weight:600;line-height:1.1;margin:0;white-space:nowrap}
 .name h2.long-name{font-size:28px;letter-spacing:-.7px}.name h2.extended-name{font-size:23px}
-.diagram{min-width:0}.diagram>svg{width:100%;height:200px;display:block}
+.diagram{min-width:0}.diagram>svg{width:100%;height:216px;display:block}
+.chord-duration{fill:#dedee3}.chord-duration .duration-fill{fill:#86868b}
+.active .duration-fill{fill:var(--blue)}
+.duration-guide{font-size:11px;line-height:1.6;color:var(--muted);text-align:center;margin:6px 0 0}
+.chord-ended{min-height:100px;grid-template-columns:1fr}
 .cue{height:40px;overflow:hidden;text-align:center;font-size:14px;line-height:20px;color:var(--ink);margin-top:4px}
 .beat-cue{white-space:nowrap}
 .cue-label{font-size:11px;color:var(--muted);margin-right:8px}
@@ -58,15 +62,16 @@ svg text{text-anchor:middle;dominant-baseline:central;font-family:inherit}
 @media(min-width:1600px){.practice-band{padding-block:36px 44px}}
 @media(max-width:1100px) and (min-width:761px){.page-width{width:calc(100% - 48px)}.practice-layout{grid-template-columns:minmax(0,1fr) 360px;gap:24px}.chord{grid-template-columns:minmax(0,1fr);gap:8px;padding:20px 24px}.name{flex-direction:row;justify-content:space-between;align-items:center;min-height:44px}.name h2{font-size:36px}.name h2.long-name{font-size:28px}}
 @media(max-width:760px){
- .page-width{width:calc(100% - 32px)}.app-bar .page-width{min-height:40px}.app-name{font-size:14px}.app-note{font-size:11px}
+ .page-width{width:calc(100% - 32px)}.app-bar .page-width{min-height:40px}.app-name{font-size:14px}
  .song-header{padding-block:16px;gap:16px}.song-info h1{font-size:28px;letter-spacing:-.8px}#artist{font-size:13px;margin-top:4px}.select-action{gap:10px;padding-inline:16px;font-size:13px}
  .practice-band{padding:8px 0 24px}.practice-layout{grid-template-columns:minmax(0,1fr);gap:16px}.position{gap:12px;min-height:36px;margin-bottom:8px}.part{padding-left:12px}
  #cards{gap:8px}.chord{grid-template-columns:92px minmax(0,1fr);grid-template-rows:48px auto;grid-template-areas:"name cue" "board board";gap:8px;padding:16px 12px}
  .name{grid-area:name;flex-direction:column;align-items:flex-start;gap:4px;margin:0}.name small{gap:4px;font-size:11px}.name small::before{width:5px;height:5px}
  .name h2{font-size:28px;letter-spacing:-.7px}.name h2.long-name{font-size:22px;letter-spacing:-.5px}.name h2.extended-name{font-size:18px}
  .diagram{display:contents}.diagram>svg{grid-area:board;height:auto}.cue{grid-area:cue;font-size:13px;text-align:right;margin-top:0}.playback{position:static}
+ .duration-guide{text-align:left;font-size:10px}.chord-ended{grid-template-rows:auto;grid-template-areas:"name name"}
  .timing{margin:0 0 12px;gap:8px}.diagram-guide{justify-content:flex-start;font-size:10px;gap:4px 12px;margin-top:8px}
  .section-label{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.video{border-radius:20px}.controls{margin-bottom:20px}.controls,.adjust{padding-top:16px}#msg{min-height:0;margin-bottom:4px}footer{min-height:56px}
 }
-@media(max-width:360px){.page-width{width:calc(100% - 28px)}.app-note{font-size:10px}.song-info h1{font-size:28px}.chord{padding-inline:12px}.buttons{gap:8px}#go{padding-inline:12px}.part>span{display:none}}
+@media(max-width:360px){.page-width{width:calc(100% - 28px)}.song-info h1{font-size:28px}.chord{padding-inline:12px}.buttons{gap:8px}#go{padding-inline:12px}.part>span{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

@@ -88,3 +88,41 @@ test('playback errors retain the last content position instead of continuing to 
  const a=app();a.ready();a.state(1,10);const before=a.snapshot();a.current().options.events.onError({target:a.current(),data:100});
  a.current().time=40;a.run('tick()');assert.equal(a.snapshot(),before);assert.equal(a.element('go').disabled,true);assert.match(a.element('msg').textContent,/100/);
 });
+
+test('finger markers stay separated on every song and fingering',()=>{
+ const a=app();
+ const diagrams=a.run(`songs.flatMap(s=>{choose(s.id);return [...new Set(events.map(e=>e.c))].map(chord=>({song:s.id,chord,svg:diagram(chord)}));})`);
+ let checked=0;
+ for(const {song,chord,svg} of diagrams){
+  const circles=[...svg.matchAll(/class="(?:finger-marker|open-string)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
+  for(let i=0;i<circles.length;i++)for(let j=i+1;j<circles.length;j++){
+   const [x,y,r]=circles[i],[xx,yy,rr]=circles[j];
+   assert(Math.hypot(x-xx,y-yy)>r+rr+.8,`${song}: ${chord} markers ${i}/${j} touch`);checked++;
+  }
+ }
+ assert(checked>100);
+});
+
+test('duration bars compare full chord runs on a fixed scale, not remaining time',()=>{
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'G'},{t:4,c:'C'},{t:5,c:'休み'},{t:6,c:'C'},{t:8,c:'終了'}];measureChordDurations();last=-1;render(0);`);
+ const widths=()=>[...a.element('cards').innerHTML.matchAll(/class="duration-fill"[^>]* width="([\d.]+)"/g)].map(m=>Number(m[1]));
+ assert.deepEqual(widths(),[252,63,63]);
+ a.run('render(2.5)');assert.deepEqual(widths(),[252,63,63]);
+ assert.equal(a.element('countdown').textContent,'1.5秒');
+ assert.match(a.element('cards').innerHTML,/現在のコード/);
+});
+
+test('missing future chords and the end sentinel have no empty fretboards',()=>{
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'C'},{t:4,c:'終了'}];measureChordDurations();last=-1;render(0);`);
+ const boardCount=()=>[...a.element('cards').innerHTML.matchAll(/class="fretboard-image"/g)].length;
+ assert.equal(boardCount(),2);
+ a.run('render(2)');assert.equal(boardCount(),1);
+ a.run('render(4)');assert.equal(boardCount(),0);assert.match(a.element('cards').innerHTML,/演奏終了/);
+});
+
+test('real blank and rest events keep the same fretboard as playable chords',()=>{
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:''},{t:3,c:'休み'},{t:4,c:'C'},{t:6,c:'終了'}];measureChordDurations();last=-1;render(2);`);
+ const html=a.element('cards').innerHTML;
+ assert.equal([...html.matchAll(/class="fretboard-image"/g)].length,3);
+ assert.equal([...html.matchAll(/指板（押さえるコードなし）/g)].length,2);
+});
