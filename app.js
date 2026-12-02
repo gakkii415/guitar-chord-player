@@ -74,7 +74,7 @@ function render(raw,animate=false){
   $('part').textContent=e.part;last=i;
   if(advance&&oldNextTop!=null){
    const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
-   const timing={duration:180,easing:'ease-in-out'};
+   const timing={duration:120,easing:'ease-in-out'};
    // Move the complete cards (surface, label, chord and neck) as a single queue.
    // Keep the departing card only as an inaccessible visual until it exits.
    outgoing.classList.add('chord-exit');outgoing.removeAttribute('aria-current');
