@@ -38,8 +38,8 @@ function diagram(chord,showCountdown=false){
  for(let f=first;f<=frets;f++)marks+='<text x="'+x(f)+'" y="'+(boardHeight+18)+'" font-size="15">'+f+'</text>';
  const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="${boardHeight+4}" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
  const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="${boardHeight}" viewBox="${cropLeft} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=12" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
- const countdownBar=showCountdown?'<g class="next-countdown" aria-hidden="true"><rect x="22" y="'+(boardHeight+32)+'" width="252" height="3" rx="1.5"/><rect id="next-change-fill" x="22" y="'+(boardHeight+32)+'" width="0" height="3" rx="1.5"/></g>':'';
- return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）" viewBox="0 0 282 '+(boardHeight+40)+'">'+board+bar+marks+countdownBar+'</svg>';
+ const countdownBar=showCountdown?'<g class="next-countdown" aria-hidden="true"><rect x="22" y="'+(boardHeight+32)+'" width="252" height="4" rx="2"/><rect id="next-change-fill" x="22" y="'+(boardHeight+32)+'" width="0" height="4" rx="2"/><rect id="next-length-fill" x="22" y="'+(boardHeight+32)+'" width="0" height="4" rx="2"/><rect id="next-change-divider" x="22" y="'+(boardHeight+31)+'" width="1" height="6"/><text class="bar-label current-label" x="22" y="'+(boardHeight+44)+'">今の残り</text><text class="bar-label next-label" x="274" y="'+(boardHeight+44)+'">次の長さ</text></g>':'';
+ return '<svg role="img"'+(showCountdown?' id="next-chord-diagram"':'')+' aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）" viewBox="0 0 282 '+(boardHeight+52)+'">'+board+bar+marks+countdownBar+'</svg>';
 }
 function card(index,label,active,showCountdown=false){
  const e=events[index];
@@ -95,9 +95,19 @@ function render(raw,animate=false){
  const from=events[first].t,next=events[end],remaining=next?Math.max(0,next.t-t):0;
  const percent=next?100*Math.max(0,Math.min(1,remaining/(next.t-from))):0;
  $('progress').style.width=percent+'%';
- // The next card counts down the current chord, using the same trusted clock.
+ // One fixed time scale for this pair: current remainder + the full next run.
+ // Elapsed space grows on the left; the blue/gray boundary never drifts.
  const nextFill=$('next-change-fill');
- if(nextFill)nextFill.setAttribute('width',252*percent/100);
+ if(nextFill&&next&&next.c!=='終了'){
+  let nextEnd=end+1;while(nextEnd<events.length&&events[nextEnd].c===next.c)nextEnd++;
+  const currentLength=next.t-from,nextLength=Math.max(0,(events[nextEnd]?.t??next.t)-next.t);
+  const scale=252/(currentLength+nextLength),boundary=22+currentLength*scale;
+  const currentWidth=Math.min(currentLength,remaining)*scale;
+  nextFill.setAttribute('x',boundary-currentWidth);nextFill.setAttribute('width',currentWidth);
+  $('next-length-fill').setAttribute('x',boundary);$('next-length-fill').setAttribute('width',nextLength*scale);
+  $('next-change-divider').setAttribute('x',boundary-.5);
+  $('next-chord-diagram').setAttribute('aria-label',next.c+'の指板図（'+song.displayStart+'〜'+song.displayFrets+'フレット）。原速で現在の残り'+remaining.toFixed(1)+'秒、次のコードの長さ'+nextLength.toFixed(1)+'秒');
+ }
  $('countdown').textContent=next?remaining.toFixed(1)+'秒':'—';
  $('count-track').setAttribute('aria-valuenow',Math.round(percent));
  $('count-track').setAttribute('aria-valuetext',next?'切り替えまで'+remaining.toFixed(1)+'秒':'次のコードはありません');

@@ -35,7 +35,7 @@ function app(){
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
  const state=(value,time=current().time)=>{const p=current();p.state=value;p.time=time;p.options.events.onStateChange({target:p,data:value});};
- const snapshot=()=>JSON.stringify(['cards','clock','part','countdown','progress','next-change-fill'].map(id=>{const e=element(id);return[e.innerHTML,e.textContent,e.style.width,e.attributes.width]}));
+ const snapshot=()=>JSON.stringify(['cards','clock','part','countdown','progress','next-change-fill','next-length-fill','next-change-divider'].map(id=>{const e=element(id);return[e.innerHTML,e.textContent,e.style.width,e.attributes.width,e.attributes.x]}));
  return{run,current,ready,state,snapshot,element};
 }
 
@@ -103,18 +103,23 @@ test('finger markers stay separated on every song and fingering',()=>{
  assert(checked>100);
 });
 
-test('only the next card counts down the full current run and resets at the change',()=>{
- const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'G'},{t:4,c:'C'},{t:5,c:'休み'},{t:6,c:'C'},{t:8,c:'終了'}];last=-1;render(0);`);
- const width=()=>Number(a.element('next-change-fill').attributes.width);
+test('one bar compares current remainder with the full next run on a fixed time scale',()=>{
+ const a=app();a.run(`events=[{t:0,c:'G'},{t:2,c:'G'},{t:4,c:'C'},{t:8,c:'C'},{t:12,c:'D'},{t:14,c:'終了'}];last=-1;render(0);`);
+ const attr=(id,name='width')=>Number(a.element(id).attributes[name]);
  const bars=()=>[...a.element('cards').innerHTML.matchAll(/class="next-countdown"/g)].length;
- assert.equal(bars(),1);assert.equal(width(),252);
- a.run('render(2.5)');assert.equal(width(),94.5);
- assert.equal(a.element('progress').style.width,'37.5%');
- assert.equal(a.element('countdown').textContent,'1.5秒');
- a.run('render(3.999)');assert(width()<.1);
- a.run('render(4)');assert.equal(width(),252);assert.equal(bars(),1);
- assert.match(a.element('cards').innerHTML,/<h2>C<\/h2>/);
- a.run('render(6)');assert.equal(bars(),0);
+ assert.equal(bars(),1);assert.equal(attr('next-change-fill'),84);assert.equal(attr('next-length-fill'),168);
+ const boundary=attr('next-length-fill','x');assert.equal(boundary,106);
+ a.run('render(2.5)');assert.equal(attr('next-change-fill'),31.5);
+ assert.equal(attr('next-length-fill'),168);assert.equal(attr('next-length-fill','x'),boundary);
+ assert.equal(attr('next-change-fill','x')+attr('next-change-fill'),boundary);
+ assert.equal(a.element('progress').style.width,'37.5%');assert.equal(a.element('countdown').textContent,'1.5秒');
+ a.run('render(3.999)');assert(attr('next-change-fill')<.1);assert.equal(attr('next-length-fill'),168);
+ a.run('render(4)');assert.equal(bars(),1);
+ assert(Math.abs(attr('next-change-fill')/attr('next-length-fill')-4)<1e-10,'8-second current versus 2-second next');
+ const nextWidth=attr('next-length-fill'),nextX=attr('next-length-fill','x');
+ a.run('render(8)');assert.equal(attr('next-length-fill'),nextWidth);assert.equal(attr('next-length-fill','x'),nextX);
+ assert(Math.abs(attr('next-change-fill')/nextWidth-2)<1e-10,'same C event must not restart the countdown');
+ a.run('render(12)');assert.equal(bars(),0);
 });
 
 test('missing future chords and the end sentinel have no empty fretboards',()=>{
