@@ -8,7 +8,7 @@ let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 // same asset at the required fret keeps real strings/frets aligned with markers.
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
  frets:[66,333,592,834,1063,1280,1496,1694,1887,2065],
- strings:[182,251,322,399,473,548]};
+ strings:[182,251,320,396,469,543]};
 function diagram(chord){
  const fingering=shapes[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
  const [shape,fingers]=fingering||['xxxxxx','000000'];
@@ -25,7 +25,7 @@ function diagram(chord){
  }
  for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="120" font-size="15">'+f+'</text>';
  const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="106" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
- const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="102" viewBox="${neckPhoto.left} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" preserveAspectRatio="none" aria-hidden="true"><image href="assets/guitar-fretboard.png" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
+ const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="102" viewBox="${neckPhoto.left} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" preserveAspectRatio="none" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=11-balanced" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
  return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'" viewBox="0 0 282 130">'+board+bar+marks+'</svg>';
 }
 function card(e,label,active){
