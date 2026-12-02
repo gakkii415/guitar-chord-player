@@ -18,7 +18,7 @@ function app(){
   querySelector(){return null;}
  }
  const element=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
- const context={document:{getElementById:element,createElement:()=>new Element(),querySelector:element,head:new Element()},
+ const context={document:{getElementById:element,createElement:()=>new Element(),querySelector:element,querySelectorAll:()=>[],head:new Element()},
   localStorage:{getItem:()=>null,setItem(){}},Option:function(text,value){return{text,value}},location:{origin:'https://example.test'},
   matchMedia:()=>({matches:false}),setInterval(){},URL};
  context.window=context;
@@ -30,7 +30,7 @@ function app(){
   this.destroy=()=>{};players.push(this);
  }};
  vm.createContext(context);
- for(const file of ['catalog.js','full-songs.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['catalog.js','full-songs.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  const run=code=>vm.runInContext(code,context);
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});

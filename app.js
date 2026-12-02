@@ -2,10 +2,12 @@ function fingerings(){return song?.shapes || shapes;}
 const $=id=>document.getElementById(id);
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 function save(key,value){try{localStorage.setItem(key,value)}catch{}}
-const colors=['','#ad302a','#805400','#315e96','#714682'];
+const fingerColor='#0066cc';
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 let contentTime=0,syncing=false;
+const guitar=new GuitarAudio();
+let requestedRate=1,soundRequest=0;
 // Pixel coordinates measured on the original brown fretboard photograph.
 // Crop around the capo, then scale both axes equally to preserve the real neck.
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
@@ -26,7 +28,7 @@ function diagram(chord){
   const k=5-j,v=shape[k],finger=Number(fingers[k]);
   if(!finger){marks+='<text x="10" y="'+y(j)+'" font-size="16">'+(v==='x'?'×':'○')+'</text>';continue;}
   const cx=x(song.capo+Number(v));
-  marks+='<circle cx="'+cx+'" cy="'+y(j)+'" r="10.5" fill="'+colors[finger]+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y(j)+'" fill="white" font-size="15" font-weight="bold">'+' 人中薬小'[finger]+'</text>';
+  marks+='<circle cx="'+cx+'" cy="'+y(j)+'" r="9" fill="'+fingerColor+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y(j)+'" fill="white" font-size="12.5" font-weight="bold">'+' 人中薬小'[finger]+'</text>';
  }
  for(let f=first;f<=frets;f++)marks+='<text x="'+x(f)+'" y="'+(boardHeight+18)+'" font-size="15">'+f+'</text>';
  const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="${boardHeight+4}" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
@@ -89,6 +91,7 @@ function render(raw,animate=false){
  $('count-track').setAttribute('aria-valuetext',next?'切り替えまで'+remaining.toFixed(1)+'秒':'次のコードはありません');
 }
 function holdSync(){
+ guitar.stop();
  if(syncing){clearCardMotion();lastRaw=null;}
  syncing=false;
 }
@@ -108,12 +111,15 @@ function tick(animate=true){
  const motion=animate&&syncing;
  contentTime=raw;syncing=true;
  render(raw,motion);playbackMessage('再生位置に同期中');
+ const rate=player.getPlaybackRate?.()||1;
+ guitar.sync(raw+shift,rate);
 }
-function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');render(contentTime);}
+function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');guitar.stop();render(contentTime);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
 last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$('song').value=song.id;
+ guitar.setSong(events,fingerings(),song.capo);
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
  let prev='';for(const e of events){if(e.part!==prev&&e.c!=='終了'&&e.c!=='待機')$('jump').add(new Option(fmt(e.t)+'　'+e.part,e.t));prev=e.part;}
@@ -122,10 +128,42 @@ last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$
  adjust(0);render(0);$('msg').textContent='動画の再生ボタンを押してください。';}
 for(const s of songs)$('song').add(new Option(s.title,s.id));$('song').onchange=()=>choose($('song').value);choose(read('practice-song'));
 $('early').onclick=()=>adjust(.1);$('late').onclick=()=>adjust(-.1);
-$('go').onclick=()=>{if(!ready)return;const t=Number($('jump').value);player.seekTo(t,true);player.playVideo();tick(false);};
+$('go').onclick=()=>{if(!ready)return;guitar.stop();const t=Number($('jump').value);player.seekTo(t,true);player.playVideo();tick(false);};
+function refreshRates(){
+ const rates=ready?(player.getAvailablePlaybackRates?.()||[]):[];
+ const actual=ready?(player.getPlaybackRate?.()||1):1;
+ document.querySelectorAll('[data-rate]').forEach(button=>{
+  const rate=Number(button.dataset.rate);
+  button.disabled=!ready||(rates.length>0&&!rates.includes(rate));
+  button.setAttribute('aria-pressed',String(rate===actual));
+ });
+}
+document.querySelectorAll('[data-rate]').forEach(button=>button.onclick=()=>{
+ if(!ready)return;
+ requestedRate=Number(button.dataset.rate);guitar.stop();player.setPlaybackRate(requestedRate);refreshRates();
+});
+function soundControls(message){
+ $('guitar-toggle').setAttribute('aria-checked',String(guitar.enabled));
+ $('guitar-toggle').textContent=guitar.enabled?'オン':'オフ';
+ $('guitar-volume').disabled=!guitar.enabled;
+ $('guitar-status').textContent=message;
+}
+$('guitar-toggle').onclick=async()=>{
+ const request=++soundRequest;
+ if(guitar.enabled){guitar.disable();soundControls('コードとカポに合わせて鳴らします。');return;}
+ // enable() resumes audio synchronously in this user gesture before loading files.
+ const enabling=guitar.enable();soundControls('ギター音を読み込んでいます…');
+ try{
+  const enabled=await enabling;if(request!==soundRequest)return;
+  if(enabled){soundControls('コード譜の拍に合わせて再生します。');tick(false);}
+ }catch{if(request===soundRequest)soundControls('音を準備できませんでした。もう一度オンにしてください。');}
+};
+$('guitar-volume').oninput=()=>{
+ const value=Number($('guitar-volume').value);guitar.setVolume(value/100);$('guitar-volume-value').textContent=value+'%';
+};
 function mountPlayer(){
  const chosen=song.video;
- ready=false;holdSync();$('go').disabled=true;
+ ready=false;holdSync();$('go').disabled=true;refreshRates();
  if(player){player.destroy();player=null;}
  const frame=document.createElement('iframe');frame.id='player';
  frame.title=song.title+'｜YouTube';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
@@ -133,9 +171,10 @@ function mountPlayer(){
  document.querySelector('.video').replaceChildren(frame);
  if(!window.YT?.Player)return;
  player=new YT.Player(frame,{events:{
-  onReady:e=>{if(song.video!==chosen||e.target!==player)return;ready=true;$('go').disabled=false;tick(false);},
-  onStateChange:e=>{if(e.target!==player)return;tick(false);},
-  onError:e=>{if(e.target!==player)return;ready=false;holdSync();$('go').disabled=true;$('msg').textContent='YouTubeの再生エラー（'+e.data+'）。YouTubeで開くこともできます。';}
+  onReady:e=>{if(song.video!==chosen||e.target!==player)return;ready=true;$('go').disabled=false;player.setPlaybackRate?.(requestedRate);refreshRates();tick(false);},
+  onStateChange:e=>{if(e.target!==player)return;refreshRates();tick(false);},
+  onPlaybackRateChange:e=>{if(e.target!==player)return;requestedRate=e.data;guitar.stop();refreshRates();tick(false);},
+  onError:e=>{if(e.target!==player)return;ready=false;holdSync();$('go').disabled=true;refreshRates();$('msg').textContent='YouTubeの再生エラー（'+e.data+'）。YouTubeで開くこともできます。';}
  }});
 }
 window.onYouTubeIframeAPIReady=mountPlayer;
