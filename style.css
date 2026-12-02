@@ -60,10 +60,10 @@ svg text{text-anchor:middle;dominant-baseline:central;font-family:inherit}
  .page-width{width:calc(100% - 32px)}.app-bar .page-width{min-height:40px}.app-name{font-size:14px}.app-note{font-size:11px}
  .song-header{padding-block:16px;gap:16px}.song-info h1{font-size:28px;letter-spacing:-.8px}#artist{font-size:13px;margin-top:4px}.select-action{gap:10px;padding-inline:16px;font-size:13px}
  .practice-band{padding:8px 0 24px}.practice-layout{grid-template-columns:minmax(0,1fr);gap:16px}.position{gap:12px;min-height:36px;margin-bottom:8px}.part{padding-left:12px}
- #cards{gap:8px}.chord{grid-template-columns:72px minmax(0,1fr);gap:8px;padding:16px 12px}
- .name{flex-direction:column;align-items:flex-start;gap:8px;margin:0}.name small{gap:4px;font-size:11px}.name small::before{width:5px;height:5px}
- .name h2{font-size:32px;letter-spacing:-.7px}.name h2.long-name{font-size:22px;letter-spacing:-.5px}.name h2.extended-name{font-size:18px}
- .diagram>svg{height:124px}.cue{font-size:13px}.playback{position:static}
+ #cards{gap:8px}.chord{grid-template-columns:92px minmax(0,1fr);grid-template-rows:48px auto;grid-template-areas:"name cue" "board board";gap:8px;padding:16px 12px}
+ .name{grid-area:name;flex-direction:column;align-items:flex-start;gap:4px;margin:0}.name small{gap:4px;font-size:11px}.name small::before{width:5px;height:5px}
+ .name h2{font-size:28px;letter-spacing:-.7px}.name h2.long-name{font-size:22px;letter-spacing:-.5px}.name h2.extended-name{font-size:18px}
+ .diagram{display:contents}.diagram>svg{grid-area:board;height:auto}.cue{grid-area:cue;font-size:13px;text-align:right;margin-top:0}.playback{position:static}
  .timing{margin:0 0 12px;gap:8px}.diagram-guide{justify-content:flex-start;font-size:10px;gap:4px 12px;margin-top:8px}
  .section-label{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.video{border-radius:20px}.controls{margin-bottom:20px}.controls,.adjust{padding-top:16px}#msg{min-height:0;margin-bottom:4px}footer{min-height:56px}
 }

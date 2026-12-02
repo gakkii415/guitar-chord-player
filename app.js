@@ -5,17 +5,20 @@ function save(key,value){try{localStorage.setItem(key,value)}catch{}}
 const colors=['','#ad302a','#805400','#315e96','#714682'];
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
-// Pixel coordinates measured on the generated fretboard photograph. Cropping the
-// same asset at the required fret keeps real strings/frets aligned with markers.
+// Pixel coordinates measured on the original brown fretboard photograph.
+// Crop around the capo, then scale both axes equally to preserve the real neck.
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
  frets:[66,333,592,834,1063,1280,1496,1694,1887,2065],
- strings:[182,251,320,396,469,543]};
+ strings:[182,251,322,399,473,548]};
 function diagram(chord){
  const fingering=fingerings()[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
  const [shape,fingers]=fingering||['xxxxxx','000000'];
- const cropWidth=neckPhoto.frets[frets]+9-neckPhoto.left;
- const x=f=>22+((neckPhoto.frets[f-1]+neckPhoto.frets[f])/2-neckPhoto.left)*252/cropWidth;
- const y=j=>4+(neckPhoto.strings[j]-neckPhoto.top)*102/neckPhoto.heightCrop;
+ const first=song.displayStart;
+ const cropLeft=first===1?neckPhoto.left:neckPhoto.frets[first-1]-8;
+ const cropWidth=neckPhoto.frets[frets]+9-cropLeft;
+ const scale=252/cropWidth,boardHeight=neckPhoto.heightCrop*scale;
+ const x=f=>22+((neckPhoto.frets[f-1]+neckPhoto.frets[f])/2-cropLeft)*scale;
+ const y=j=>4+(neckPhoto.strings[j]-neckPhoto.top)*scale;
  let marks='';
  for(let j=0;j<6;j++){
   if(!fingering)continue;
@@ -24,10 +27,10 @@ function diagram(chord){
   const cx=x(song.capo+Number(v));
   marks+='<circle cx="'+cx+'" cy="'+y(j)+'" r="10.5" fill="'+colors[finger]+'" stroke="white" stroke-width="1"/><text x="'+cx+'" y="'+y(j)+'" fill="white" font-size="15" font-weight="bold">'+' 人中薬小'[finger]+'</text>';
  }
- for(let f=1;f<=frets;f++)marks+='<text x="'+x(f)+'" y="120" font-size="15">'+f+'</text>';
- const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="106" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
- const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="102" viewBox="${neckPhoto.left} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" preserveAspectRatio="none" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=11-balanced" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
- return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'" viewBox="0 0 282 130">'+board+bar+marks+'</svg>';
+ for(let f=first;f<=frets;f++)marks+='<text x="'+x(f)+'" y="'+(boardHeight+18)+'" font-size="15">'+f+'</text>';
+ const bar=song.capo?`<defs><linearGradient id="${id}-capo"><stop stop-color="#242629"/><stop offset=".35" stop-color="#777c80"/><stop offset=".7" stop-color="#33373a"/><stop offset="1" stop-color="#181a1c"/></linearGradient></defs><rect x="${x(song.capo)-3}" y="2" width="6" height="${boardHeight+4}" rx="2" fill="url(#${id}-capo)" stroke="#bfc4c8" stroke-width=".5"/>`:'';
+ const board=`<svg class="fretboard-image" x="22" y="4" width="252" height="${boardHeight}" viewBox="${cropLeft} ${neckPhoto.top} ${cropWidth} ${neckPhoto.heightCrop}" aria-hidden="true"><image href="assets/guitar-fretboard.png?v=12" width="${neckPhoto.width}" height="${neckPhoto.height}"/></svg>`;
+ return '<svg role="img" aria-label="'+(fingering?chord+'の指板図':'指板（押さえるコードなし）')+'（'+first+'〜'+frets+'フレット）" viewBox="0 0 282 '+(boardHeight+30)+'">'+board+bar+marks+'</svg>';
 }
 function card(e,label,active){
  const state=active?' aria-current="step"':'';
@@ -87,7 +90,8 @@ function render(raw,animate=false){
 function tick(animate=true){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0,animate);}
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick(false);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
- song.displayFrets=Math.max(4,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
+ song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
+ song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
 last=-1;lastRaw=null;save('practice-song',song.id);$('song').value=song.id;
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
