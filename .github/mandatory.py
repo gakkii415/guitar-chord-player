@@ -249,7 +249,11 @@ def githack_task(base, fix):
 
 # Each task takes (base_commit, fix). Raise on failure; return only after verification.
 # Add new mandatory tasks here. No new configuration file is necessary.
-TASKS = [('display-version', version_task), ('gas-sharing', gas_share_task), ('githack-preview', githack_task)]
+def score_reference_task(base, fix):
+    subprocess.run(["node", "--test", "tests/score-reference.test.cjs"], check=True)
+
+
+TASKS = [('score-reference', score_reference_task), ('display-version', version_task), ('gas-sharing', gas_share_task), ('githack-preview', githack_task)]
 
 
 def main():

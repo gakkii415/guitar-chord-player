@@ -135,6 +135,9 @@ function tick(animate=true){
 }
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');guitar.stop();render(contentTime);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
+ const evidence=$('score-evidence'),ref=timedScores[song.id];
+ if(ref){const link=document.createElement('a');link.href=ref.source;link.target='_blank';link.rel='noopener';link.textContent='同じ動画の同期譜';evidence.replaceChildren(link);}
+ else evidence.textContent='従来の譜面データ';
  measureChordDurations();
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;

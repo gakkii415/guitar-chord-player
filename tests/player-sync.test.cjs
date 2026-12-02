@@ -30,7 +30,7 @@ function app(){
   this.destroy=()=>{};players.push(this);
  }};
  vm.createContext(context);
- for(const file of ['catalog.js','full-songs.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  const run=code=>vm.runInContext(code,context);
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
@@ -47,13 +47,13 @@ test('onReady and non-playing callbacks/polls never consume the exposed clock',(
 });
 
 test('content pauses through an interruption and resumes at the content position',()=>{
- const a=app();a.ready();a.state(1,6.6);assert.equal(a.element('clock').textContent,'0:06');
+ const a=app();a.ready();a.state(1,6.99);assert.equal(a.element('clock').textContent,'0:06');
  const before=a.snapshot();for(const state of [3,-1,5,2])for(const time of [0,10,25]){
   a.state(state,time);a.run('tick()');assert.equal(a.snapshot(),before);
  }
- a.state(1,6.7);assert.equal(a.element('clock').textContent,'0:06');assert.equal(a.element('countdown').textContent,'2.8秒');
+ a.state(1,7.1);assert.equal(a.element('clock').textContent,'0:07');assert.equal(a.element('countdown').textContent,'2.8秒');
  assert.match(a.element('cards').innerHTML,/<h2>G<\/h2>/);
- a.state(1,10);assert.equal(a.element('clock').textContent,'0:10');assert.match(a.element('cards').innerHTML,/<h2>B<\/h2>/);
+ a.state(1,10);assert.equal(a.element('clock').textContent,'0:10');assert.match(a.element('cards').innerHTML,/<h2>B7<\/h2>/);
 });
 
 test('another video and invalid clocks freeze the last content position',()=>{
@@ -65,9 +65,9 @@ test('another video and invalid clocks freeze the last content position',()=>{
 });
 
 test('paused timing adjustment uses saved content time, not the interruption clock',()=>{
- const a=app();a.ready();a.state(1,9.48);a.state(2,40);a.run('adjust(.1)');
+ const a=app();a.ready();a.state(1,9.85);a.state(2,40);a.run('adjust(.1)');
  assert.equal(a.element('clock').textContent,'0:09');assert.equal(a.element('offset').textContent,'0.1秒早');
- assert.match(a.element('cards').innerHTML,/<h2>B<\/h2>/);assert.equal(a.element('countdown').textContent,'3.0秒');
+ assert.match(a.element('cards').innerHTML,/<h2>B7<\/h2>/);assert.equal(a.element('countdown').textContent,'3.0秒');
  const adjusted=a.snapshot();a.current().time=50;a.run('tick()');assert.equal(a.snapshot(),adjusted);
 });
 
