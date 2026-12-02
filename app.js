@@ -1,3 +1,4 @@
+function fingerings(){return song?.shapes || shapes;}
 const $=id=>document.getElementById(id);
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 function save(key,value){try{localStorage.setItem(key,value)}catch{}}
@@ -10,7 +11,7 @@ const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
  frets:[66,333,592,834,1063,1280,1496,1694,1887,2065],
  strings:[182,251,320,396,469,543]};
 function diagram(chord){
- const fingering=shapes[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
+ const fingering=fingerings()[chord],frets=song.displayFrets,id='neck-'+(++diagramId);
  const [shape,fingers]=fingering||['xxxxxx','000000'];
  const cropWidth=neckPhoto.frets[frets]+9-neckPhoto.left;
  const x=f=>22+((neckPhoto.frets[f-1]+neckPhoto.frets[f])/2-neckPhoto.left)*252/cropWidth;
@@ -30,7 +31,7 @@ function diagram(chord){
 }
 function card(e,label,active){
  const state=active?' aria-current="step"':'';
- return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!shapes[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c)+'<div class="cue">'+(e?.cue?(shapes[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
+ return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!fingerings()[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c)+'<div class="cue">'+(e?.cue?(fingerings()[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
 function clearCardMotion(){
@@ -86,7 +87,7 @@ function render(raw,animate=false){
 function tick(animate=true){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0,animate);}
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick(false);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
- song.displayFrets=Math.max(4,...events.flatMap(e=>shapes[e.c]?[...shapes[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
+ song.displayFrets=Math.max(4,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
 last=-1;lastRaw=null;save('practice-song',song.id);$('song').value=song.id;
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
