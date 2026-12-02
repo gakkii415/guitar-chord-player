@@ -350,14 +350,13 @@ Yesの場合、装飾を追加する前に、構成、情報階層、コンテ�
 
 ## Project Direction
 
-- Product / users / primary task:
-- Context of use / target devices:
-- Desired impression:
-- Information density / hierarchy:
-- Reference products / source URLs:
-- Selected reference dimensions / what to borrow:
-- What not to copy / avoid:
-- Structural direction:
-- Typography / color / spacing / shape direction:
-- Motion / responsive direction:
-- Durable design decisions:
+- Product / users / primary task: ギター練習中にYouTubeの音源を聴きながら、今と次のコードの押さえ方を確認する。
+- Context / density: ギターから手を離しにくい利用状況。PCとスマートフォンに対応し、演奏情報を優先した標準密度。
+- Reference: ユーザー提供のApple Style Referenceと https://www.apple.com/jp/macbook-air/ の実画面・bodyのComputed Styleを確認。白地に大きな中心対象、控えめなナビ、小さな青い主要操作、白と薄灰の面の切り替え、影を使わない構成を観察。
+- Borrow / avoid: 白・#f5f5f7・黒の階層、28pxの主ステージ、小さい青の操作を採用。販売用の巨大ヒーロー、商品写真、宣伝コピー、長いスクロール、グラデーションは練習の妨げになるため使わない。
+- Structural direction: 従来の縦一列と、PCで指板・動画を横に並べる案を比較。演奏と再生操作が同時に見える後者を採用。スマートフォンは全コードを横長の行にして現在コードを白い面で強調し、動画の再生操作と同時に見渡せる密度にする。
+- Typography: システムフォントと日本語sans-serif。曲名28–40px、現在コードはPC64px・スマホ44px、補助コード28px、操作14px。長いコードは幅に応じて縮小し、記号を改行しない。巨大な宣伝見出しは置かない。
+- Color / surface: 白の現在コードステージを薄灰の練習領域上へ配置。青は現在のラベル・進行・主要操作。指の色と指名の併記は維持。細い境界のみ、影なし。
+- Signature: 大きい現在コードの指板と次の二つの押さえ方を同時に見渡せる譜面台のような配置。
+- Motion / responsive: 連続したコード切替に装飾アニメーションを加えない。全操作44px以上。スマホで補助コード図を2列に縮めず、読みやすい横長の2行にする。
+- Durable decisions: 既存曲・カポ・タイムスタンプ・YouTube同期・曲別のタイミング保存を維持。表示バージョンはフッターに常時表示。

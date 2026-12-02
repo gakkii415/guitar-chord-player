@@ -1,16 +1,48 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="strict-origin-when-cross-origin"><title>楽器演奏アプリ｜ギター練習</title><link rel="stylesheet" href="style.css"></head><body><main>
-<header class="song-header">
-  <div class="song-picker">
-    <div class="song-info"><h1 id="song-title"></h1><span id="artist"></span></div>
-    <span class="select-action" aria-hidden="true">曲を選ぶ <b>⌄</b></span>
-    <select id="song" aria-label="練習曲を選ぶ"></select>
-  </div>
-  <div class="position"><strong id="capo"></strong><span class="part"><span>パート</span> <b id="part"></b></span><time id="clock" aria-label="再生時刻">0:00</time></div>
-</header>
-<section aria-label="演奏するコード"><div class="timing"><span>切り替えまで</span><div class="track"><div id="progress"></div></div></div><div id="cards"></div></section>
-<div class="video"><iframe id="player" title="楽曲のYouTubeプレーヤー" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-<p id="msg" role="status">動画の再生ボタンを押してください。</p>
-<div class="controls"><label for="jump">練習する部分</label><div class="buttons"><select id="jump"></select><button id="go" disabled>ここから再生</button></div></div>
-<div class="adjust"><span>表示タイミング</span><div><button id="early">早める</button><output id="offset"></output><button id="late">遅らせる</button></div></div>
-<footer><a id="watch" target="_blank" rel="noopener">YouTubeで開く</a> · <!-- app-version:start --><small id="app-version">v5</small><!-- app-version:end --></footer>
-</main><script src="catalog.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>楽器演奏アプリ｜ギター練習</title>
+  <link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+  <div class="app-bar"><div class="page-width"><span class="app-name">ギター練習</span><span class="app-note">YouTubeと一緒に演奏</span></div></div>
+  <main>
+    <header class="song-header page-width">
+      <div class="song-info"><h1 id="song-title"></h1><span id="artist"></span></div>
+      <div class="song-picker">
+        <span class="select-action" aria-hidden="true">曲を選ぶ <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></span>
+        <select id="song" aria-label="練習曲を選ぶ"></select>
+      </div>
+    </header>
+    <div class="practice-band">
+      <div class="practice-layout page-width">
+        <section class="chord-section" aria-label="演奏するコード">
+          <div class="position"><strong id="capo"></strong><span class="part"><span>パート</span> <b id="part"></b></span><time id="clock" aria-label="再生時刻">0:00</time></div>
+          <div id="cards"></div>
+          <div class="timing"><span>切り替えまで</span><div class="track"><div id="progress"></div></div></div>
+          <p class="diagram-guide">○ 開放弦 <span>× 弾かない弦</span><span>人・中・薬・小 ＝ 押さえる指</span></p>
+        </section>
+        <section class="playback" aria-label="再生と練習設定">
+          <div class="section-label"><h2>曲に合わせて弾く</h2><a id="watch" target="_blank" rel="noopener">YouTubeで開く <span aria-hidden="true">↗</span></a></div>
+          <div class="video"><iframe id="player" title="楽曲のYouTubeプレーヤー" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+          <p id="msg" role="status">動画の再生ボタンを押してください。</p>
+          <div class="controls">
+            <label for="jump">練習する部分</label>
+            <div class="buttons"><select id="jump" aria-label="練習する部分"></select><button id="go" disabled>ここから再生</button></div>
+          </div>
+          <div class="adjust">
+            <div class="adjust-heading"><span>表示タイミング</span><span class="adjust-help">0.1秒ずつ調整</span></div>
+            <div class="adjust-controls"><button id="early">早める</button><output id="offset" aria-live="polite"></output><button id="late">遅らせる</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="page-width"><span>ギター練習</span><!-- app-version:start --><small id="app-version">v6</small><!-- app-version:end --></footer>
+  <script src="catalog.js"></script><script src="app.js?v=6"></script>
+</body>
+</html>

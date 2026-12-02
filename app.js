@@ -24,7 +24,7 @@ function diagram(chord){
 }
 function card(e,label,active){
  const state=active?' aria-current="step"':'';
- return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+(active?'<span aria-hidden="true">▶ </span>':'')+label+'</small><h2>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c)+'<div class="cue">'+(e?.cue||'')+'</div></div></article>';
+ return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!shapes[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+(diagram(e?.c)||'<div class="idle-diagram" aria-hidden="true"><svg viewBox="0 0 112 72" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 16h96M8 24h96M8 32h96M8 40h96M8 48h96M8 56h96"/></svg></div>')+'<div class="cue">'+(e?.cue||'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
 function render(raw){const t=Math.max(0,raw+shift),i=position(t),e=events[i];if(i!==last){
