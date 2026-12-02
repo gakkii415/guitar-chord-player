@@ -53,4 +53,4 @@
 - Expansion Set:
 - Deferred or rejected items / reasons:
 - Important flows / states / data decisions:
-- Durable feature decisions:
+- Durable feature decisions: YouTubeの動画IDが一致し、再生状態がPLAYINGのときだけ再生時刻を同期に使う。未開始・頭出し待ち・一時停止・バッファリング・終了・別動画・無効な時刻では、最後に確認した本編位置でコードとカウントバーを保持する。タイミング調整はその保持位置へ適用し、シークはプレーヤーが返す本編位置で確定する。広告専用の公開イベントは使わず、再生状態に基づいて同期を制御する。

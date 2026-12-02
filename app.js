@@ -5,6 +5,7 @@ function save(key,value){try{localStorage.setItem(key,value)}catch{}}
 const colors=['','#ad302a','#805400','#315e96','#714682'];
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
+let contentTime=0,syncing=false;
 // Pixel coordinates measured on the original brown fretboard photograph.
 // Crop around the capo, then scale both axes equally to preserve the real neck.
 const neckPhoto={width:2172,height:724,left:8,top:134,heightCrop:466,
@@ -87,12 +88,32 @@ function render(raw,animate=false){
  $('count-track').setAttribute('aria-valuenow',Math.round(percent));
  $('count-track').setAttribute('aria-valuetext',next?'切り替えまで'+remaining.toFixed(1)+'秒':'次のコードはありません');
 }
-function tick(animate=true){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0,animate);}
-function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick(false);}
+function holdSync(){
+ if(syncing){clearCardMotion();lastRaw=null;}
+ syncing=false;
+}
+function playbackMessage(message){if($('msg').textContent!==message)$('msg').textContent=message;}
+function tick(animate=true){
+ if(!ready||!player)return;
+ const state=player.getPlayerState(),sameVideo=player.getVideoData()?.video_id===song.video;
+ // A loaded video's ID can remain unchanged while an ad clock is exposed.
+ // Never consume that clock unless the selected video reports PLAYING.
+ if(state!==1||!sameVideo){
+  holdSync();
+  playbackMessage(!sameVideo?'本編の再生を待っています。':state===2?'一時停止中':state===0?'再生が終了しました。':state===3?'本編の再開を待っています。':'本編の再生を待っています。');
+  return;
+ }
+ const raw=player.getCurrentTime();
+ if(!Number.isFinite(raw)||raw<0){holdSync();return;}
+ const motion=animate&&syncing;
+ contentTime=raw;syncing=true;
+ render(raw,motion);playbackMessage('再生位置に同期中');
+}
+function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');render(contentTime);}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
-last=-1;lastRaw=null;save('practice-song',song.id);$('song').value=song.id;
+last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$('song').value=song.id;
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
  let prev='';for(const e of events){if(e.part!==prev&&e.c!=='終了'&&e.c!=='待機')$('jump').add(new Option(fmt(e.t)+'　'+e.part,e.t));prev=e.part;}
@@ -101,10 +122,10 @@ last=-1;lastRaw=null;save('practice-song',song.id);$('song').value=song.id;
  adjust(0);render(0);$('msg').textContent='動画の再生ボタンを押してください。';}
 for(const s of songs)$('song').add(new Option(s.title,s.id));$('song').onchange=()=>choose($('song').value);choose(read('practice-song'));
 $('early').onclick=()=>adjust(.1);$('late').onclick=()=>adjust(-.1);
-$('go').onclick=()=>{if(!ready)return;const t=Number($('jump').value);player.seekTo(t,true);player.playVideo();render(t);};
+$('go').onclick=()=>{if(!ready)return;const t=Number($('jump').value);player.seekTo(t,true);player.playVideo();tick(false);};
 function mountPlayer(){
  const chosen=song.video;
- ready=false;$('go').disabled=true;
+ ready=false;holdSync();$('go').disabled=true;
  if(player){player.destroy();player=null;}
  const frame=document.createElement('iframe');frame.id='player';
  frame.title=song.title+'｜YouTube';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;
@@ -113,8 +134,8 @@ function mountPlayer(){
  if(!window.YT?.Player)return;
  player=new YT.Player(frame,{events:{
   onReady:e=>{if(song.video!==chosen||e.target!==player)return;ready=true;$('go').disabled=false;tick(false);},
-  onStateChange:e=>{if(e.target!==player)return;if(e.data===1)$('msg').textContent='再生位置に同期中';tick(false);},
-  onError:e=>{if(e.target===player)$('msg').textContent='YouTubeの再生エラー（'+e.data+'）。YouTubeで開くこともできます。';}
+  onStateChange:e=>{if(e.target!==player)return;tick(false);},
+  onError:e=>{if(e.target!==player)return;ready=false;holdSync();$('go').disabled=true;$('msg').textContent='YouTubeの再生エラー（'+e.data+'）。YouTubeで開くこともできます。';}
  }});
 }
 window.onYouTubeIframeAPIReady=mountPlayer;
