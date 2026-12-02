@@ -30,7 +30,7 @@ function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1
 function render(raw){const t=Math.max(0,raw+shift),i=position(t),e=events[i];if(i!==last){
  let j=i+1;while(j<events.length&&events[j].c===e.c)j++;
  let k=j+1;while(k<events.length&&events[k].c===events[j].c)k++;
- $('cards').innerHTML=card(events[k],'その次',false)+card(events[j],'次',false)+card(e,'今押さえる',true);$('part').textContent=e.part;last=i;}
+ $('cards').innerHTML=card(e,'今押さえる',true)+card(events[j],'次',false)+card(events[k],'その次',false);$('part').textContent=e.part;last=i;}
  $('clock').textContent=fmt(raw);let first=i,end=i+1;while(first>0&&events[first-1].c===e.c)first--;while(end<events.length&&events[end].c===e.c)end++;const from=events[first].t,next=events[end];$('progress').style.width=(next?100*Math.max(0,Math.min(1,(next.t-t)/(next.t-from))):0)+'%';}
 function tick(){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0);}
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick();}
