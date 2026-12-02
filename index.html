@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#f5f5f7">
   <title>楽器演奏アプリ｜ギター練習</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div class="app-bar"><div class="page-width"><span class="app-name">ギター練習</span><span class="app-note">YouTubeと一緒に演奏</span></div></div>
@@ -22,9 +22,9 @@
       <div class="practice-layout page-width">
         <section class="chord-section" aria-label="演奏するコード">
           <div class="position"><strong id="capo"></strong><span class="part"><span>パート</span> <b id="part"></b></span><time id="clock" aria-label="再生時刻">0:00</time></div>
+          <div class="timing"><span>切り替えまで</span><div id="count-track" class="track" role="progressbar" aria-label="次のコードまで" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="progress"></div></div><span id="countdown" aria-hidden="true"></span></div>
           <div id="cards"></div>
-          <div class="timing"><span>切り替えまで</span><div class="track"><div id="progress"></div></div></div>
-          <p class="diagram-guide">○ 開放弦 <span>× 弾かない弦</span><span>人・中・薬・小 ＝ 押さえる指</span></p>
+          <p class="diagram-guide">○ 開放弦 <span>× 弾かない弦</span><span>人・中・薬・小 ＝ 押さえる指</span><span>上：1弦（細）／下：6弦（太）</span></p>
         </section>
         <section class="playback" aria-label="再生と練習設定">
           <div class="section-label"><h2>曲に合わせて弾く</h2><a id="watch" target="_blank" rel="noopener">YouTubeで開く <span aria-hidden="true">↗</span></a></div>
@@ -42,7 +42,7 @@
       </div>
     </div>
   </main>
-  <footer class="page-width"><span>ギター練習</span><!-- app-version:start --><small id="app-version">v7</small><!-- app-version:end --></footer>
-  <script src="catalog.js"></script><script src="app.js?v=7"></script>
+  <footer class="page-width"><span>ギター練習</span><!-- app-version:start --><small id="app-version">v8</small><!-- app-version:end --></footer>
+  <script src="catalog.js"></script><script src="app.js?v=8"></script>
 </body>
 </html>
