@@ -19,16 +19,21 @@ body{margin:0;color:var(--ink);background:var(--white);font-family:-apple-system
 .position{display:flex;align-items:center;gap:16px;min-height:44px;margin-bottom:12px;font-size:13px}
 #capo{font-weight:500;white-space:nowrap}.part{flex:1;border-left:1px solid var(--line);padding-left:16px;line-height:1.5}.part>span{color:var(--muted);margin-right:6px;font-size:12px}.part b{font-weight:500}
 time,output{font-variant-numeric:tabular-nums}time{font-size:14px;font-weight:500}
-/* All three slots share dimensions; only the current label changes emphasis. */
-#cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:hidden}
-.chord{min-width:0;display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:20px;padding:24px 32px 20px;background:var(--white);border-radius:var(--radius)}
+/* Equal-size slots: highlight the current surface without fading fingering details. */
+#cards{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:hidden}
+.chord{min-width:0;display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:16px;padding:24px 24px 20px;background:#efeff2;border-radius:var(--radius)}
+.chord.active{background:var(--white);box-shadow:inset 0 0 0 1px #c5d9ee}
+.chord-exit{position:absolute;top:0;left:0;pointer-events:none}
+.chord:not(.active) .name h2{color:#55555b}
+.chord:not(.active) .cue{color:#55555b}
+.chord:not(.active) .name small,.chord:not(.active) .cue-label{color:#65656b}
 .name{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
 .name small{font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .name small::before{content:"";width:7px;height:7px;flex-shrink:0;background:transparent;border-radius:50%}
 .active .name small{color:var(--link)}.active .name small::before{background:var(--blue)}
-.name h2{font-size:64px;letter-spacing:-2px;font-weight:600;line-height:1.1;margin:0;white-space:nowrap}
-.name h2.long-name{font-size:36px;letter-spacing:-1px}.name h2.extended-name{font-size:30px}
-.diagram{min-width:0}.diagram>svg{width:100%;height:180px;display:block}
+.name h2{font-size:44px;letter-spacing:-1px;font-weight:600;line-height:1.1;margin:0;white-space:nowrap}
+.name h2.long-name{font-size:28px;letter-spacing:-.7px}.name h2.extended-name{font-size:23px}
+.diagram{min-width:0}.diagram>svg{width:100%;height:200px;display:block}
 .cue{height:40px;overflow:hidden;text-align:center;font-size:14px;line-height:20px;color:var(--ink);margin-top:4px}
 .beat-cue{white-space:nowrap}
 .cue-label{font-size:11px;color:var(--muted);margin-right:8px}
@@ -50,15 +55,15 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 svg text{text-anchor:middle;dominant-baseline:central;font-family:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:4px}
 @media(min-width:1600px){.practice-band{padding-block:36px 44px}}
-@media(max-width:1100px) and (min-width:761px){.page-width{width:calc(100% - 48px)}.practice-layout{grid-template-columns:minmax(0,1fr) 360px;gap:24px}.chord{grid-template-columns:minmax(0,1fr);gap:8px;padding:20px 24px}.name{flex-direction:row;justify-content:space-between;align-items:center;min-height:53px}.name h2{font-size:48px}.name h2.long-name{font-size:36px}}
+@media(max-width:1100px) and (min-width:761px){.page-width{width:calc(100% - 48px)}.practice-layout{grid-template-columns:minmax(0,1fr) 360px;gap:24px}.chord{grid-template-columns:minmax(0,1fr);gap:8px;padding:20px 24px}.name{flex-direction:row;justify-content:space-between;align-items:center;min-height:44px}.name h2{font-size:36px}.name h2.long-name{font-size:28px}}
 @media(max-width:760px){
  .page-width{width:calc(100% - 32px)}.app-bar .page-width{min-height:40px}.app-name{font-size:14px}.app-note{font-size:11px}
  .song-header{padding-block:16px;gap:16px}.song-info h1{font-size:28px;letter-spacing:-.8px}#artist{font-size:13px;margin-top:4px}.select-action{gap:10px;padding-inline:16px;font-size:13px}
  .practice-band{padding:8px 0 24px}.practice-layout{grid-template-columns:minmax(0,1fr);gap:16px}.position{gap:12px;min-height:36px;margin-bottom:8px}.part{padding-left:12px}
- #cards{gap:8px}.chord{grid-template-columns:92px minmax(0,1fr);gap:8px;padding:16px 12px}
+ #cards{gap:8px}.chord{grid-template-columns:72px minmax(0,1fr);gap:8px;padding:16px 12px}
  .name{flex-direction:column;align-items:flex-start;gap:8px;margin:0}.name small{gap:4px;font-size:11px}.name small::before{width:5px;height:5px}
- .name h2{font-size:44px;letter-spacing:-1px}.name h2.long-name{font-size:26px;letter-spacing:-.5px}.name h2.extended-name{font-size:22px}
- .diagram>svg{height:112px}.cue{font-size:13px}.playback{position:static}
+ .name h2{font-size:32px;letter-spacing:-.7px}.name h2.long-name{font-size:22px;letter-spacing:-.5px}.name h2.extended-name{font-size:18px}
+ .diagram>svg{height:124px}.cue{font-size:13px}.playback{position:static}
  .timing{margin:0 0 12px;gap:8px}.diagram-guide{justify-content:flex-start;font-size:10px;gap:4px 12px;margin-top:8px}
  .section-label{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.video{border-radius:20px}.controls{margin-bottom:20px}.controls,.adjust{padding-top:16px}#msg{min-height:0;margin-bottom:4px}footer{min-height:56px}
 }

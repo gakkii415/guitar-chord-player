@@ -48,25 +48,44 @@ function card(e,label,active){
  return '<article class="chord'+(active?' active':'')+'"'+state+'><div class="name"><small>'+label+'</small><h2'+((e?.c?.length>2||!shapes[e?.c])?' class="long-name'+(e?.c?.length>5?' extended-name':'')+'"':'')+'>'+(e?.c||'—')+'</h2></div><div class="diagram">'+diagram(e?.c)+'<div class="cue">'+(e?.cue?(shapes[e.c]?'<span class="cue-label">歌い出し</span>':'')+e.cue.replace(/(\d+拍)/g,'<span class="beat-cue">$1</span>'):'')+'</div></div></article>';
 }
 function position(t){let lo=0,hi=events.length;while(lo+1<hi){const m=(lo+hi)>>1;if(events[m].t<=t)lo=m;else hi=m;}return lo;}
+function clearCardMotion(){
+ const cards=$('cards');
+ for(const animation of cards.getAnimations({subtree:true}))animation.cancel();
+ cards.querySelector('.chord-exit')?.remove();
+}
 function render(raw,animate=false){
+ const motionAllowed=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!motionAllowed)clearCardMotion();
  const t=Math.max(0,raw+shift),i=position(t),e=events[i];
  if(i!==last){
+  clearCardMotion();
   let j=i+1;while(j<events.length&&events[j].c===e.c)j++;
   let k=j+1;while(k<events.length&&events[k].c===events[j].c)k++;
   let previousNext=last+1;
   if(last>=0)while(previousNext<events.length&&events[previousNext].c===events[last].c)previousNext++;
-  const advance=animate&&last>=0&&i===previousNext&&lastRaw!==null&&raw>=lastRaw&&raw-lastRaw<=.35&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const oldNextTop=advance?$('cards').children[1]?.getBoundingClientRect().top:null;
+  const advance=motionAllowed&&last>=0&&i===previousNext&&lastRaw!==null&&raw>=lastRaw&&raw-lastRaw<=.35;
+  const oldNext=advance?$('cards').children[1]:null;
+  const oldNextTop=oldNext?.getBoundingClientRect().top;
+  const oldNextSurface=oldNext?getComputedStyle(oldNext).backgroundColor:null;
+  const outgoing=advance?$('cards').firstElementChild:null;
+  const outgoingWidth=outgoing?.getBoundingClientRect().width;
   // Commit the new chord immediately. Motion never queues or delays playback/rendering.
   $('cards').innerHTML=card(e,'今押さえる',true)+card(events[j],'次',false)+card(events[k],'その次',false);
   $('part').textContent=e.part;last=i;
   if(advance&&oldNextTop!=null){
    const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
+   const timing={duration:180,easing:'ease-in-out'};
+   // Move the complete cards (surface, label, chord and neck) as a single queue.
+   // Keep the departing card only as an inaccessible visual until it exits.
+   outgoing.classList.add('chord-exit');outgoing.removeAttribute('aria-current');
+   outgoing.setAttribute('aria-hidden','true');outgoing.style.width=outgoingWidth+'px';
+   $('cards').append(outgoing);
+   const departure=outgoing.animate([{transform:'translateY(0)'},{transform:`translateY(${-distance}px)`}],timing);
+   departure.onfinish=()=>outgoing.remove();
    rows.forEach((row,index)=>{
-    for(const content of row.querySelectorAll('.name h2,.diagram'))content.animate(
-     index<2?[{transform:`translateY(${distance}px)`},{transform:'translateY(0)'}]:[{transform:'translateY(12px)',opacity:0},{transform:'translateY(0)',opacity:1}],
-     {duration:180,easing:'ease-in-out'}
-    );
+    const start={transform:`translateY(${distance}px)`},end={transform:'translateY(0)'};
+    if(index===0){start.backgroundColor=oldNextSurface;end.backgroundColor=getComputedStyle(row).backgroundColor;}
+    row.animate([start,end],timing);
    });
   }
  }
