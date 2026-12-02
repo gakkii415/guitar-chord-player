@@ -31,13 +31,13 @@ function render(raw){const t=Math.max(0,raw+shift),i=position(t),e=events[i];if(
  let j=i+1;while(j<events.length&&events[j].c===e.c)j++;
  let k=j+1;while(k<events.length&&events[k].c===events[j].c)k++;
  $('cards').innerHTML=card(events[k],'その次',false)+card(events[j],'次',false)+card(e,'今押さえる',true);$('part').textContent=e.part;last=i;}
- $('clock').textContent=fmt(raw);const next=events[i+1];$('progress').style.width=(next?100*Math.min(1,(t-e.t)/(next.t-e.t)):100)+'%';}
+ $('clock').textContent=fmt(raw);let first=i,end=i+1;while(first>0&&events[first-1].c===e.c)first--;while(end<events.length&&events[end].c===e.c)end++;const from=events[first].t,next=events[end];$('progress').style.width=(next?100*Math.max(0,Math.min(1,(next.t-t)/(next.t-from))):0)+'%';}
 function tick(){if(!ready||player.getVideoData()?.video_id!==song.video)return;render(player.getCurrentTime()||0);}
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');tick();}
 function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  song.displayFrets=Math.max(4,...events.flatMap(e=>shapes[e.c]?[...shapes[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
 last=-1;save('practice-song',song.id);$('song').value=song.id;
- $('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
+ $('song-title').textContent=song.title;$('artist').textContent=song.artist;$('capo').textContent='カポ'+(song.capo?' '+song.capo:'なし');document.title=song.title+'｜楽器演奏アプリ';
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option('0:00　最初から','0'));
  let prev='';for(const e of events){if(e.part!==prev&&e.c!=='終了'&&e.c!=='待機')$('jump').add(new Option(fmt(e.t)+'　'+e.part,e.t));prev=e.part;}
  shift=Number(read('sync:'+song.id)??(song.id==='odoriko'?read('odoriko-sync'):0))||0;
