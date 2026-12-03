@@ -32,7 +32,7 @@ function app(){
   this.destroy=()=>{};players.push(this);
  }};
  vm.createContext(context);
- for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','picking-score.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  const run=code=>vm.runInContext(code,context);
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
@@ -135,34 +135,30 @@ test('initial video cue and practice start button use the first playable chord m
  a.current().state=-1;a.ready();assert.equal(a.current().cued.startSeconds,a.run('practiceStart()'));
 });
 
-test('Odoriko rhythm uses down/down-up, follows beat durations, and keeps other songs still',()=>{
+test('only the matching arrow lights at the stroke time; pauses and foreign clocks clear it',()=>{
  const a=app();a.run("choose('odoriko')");
- const svg=a.run("diagram('C',true)");
- assert.equal([...svg.matchAll(/class="picked-string"/g)].length,5);
- assert(!svg.includes('data-string="6"'));assert(!a.run("diagram('C')").includes('picked-string'));
- const attacks=[];a.element('cards').querySelectorAll=()=>[1,2,3,4,5,6].map(string=>({dataset:{string:String(string)},animate:(_,timing)=>attacks.push({string,...timing})}));
- a.run(`events=[{t:0,c:'G',n:8},{t:4,c:'C',n:4},{t:6,c:'休み',n:2},{t:7,c:'G',n:2},{t:8,c:'終了'}];lastPickRun=-1;pickChord(0);pickChord(.05);pickChord(.5)`);
- assert.equal(attacks.length,6,'downstroke once, then an empty swing');
- assert.deepEqual(attacks.map(a=>a.delay),[35,28,21,14,7,0]);
- a.run('pickChord(1)');assert.equal(attacks.length,12,'downstroke on third subdivision');
- a.run('pickChord(1.5)');assert.equal(attacks.length,15,'upstroke catches only upper three strings');
- assert.deepEqual(attacks.slice(-3).map(a=>[a.string,a.delay]),[[1,0],[2,7],[3,14]]);
- a.run('pickChord(2.3)');assert.equal(attacks.length,15,'skip late seek, never catch up old strokes');
- a.run("matchMedia=()=>({matches:true});pickChord(3)");assert.equal(attacks.length,15);
- a.run("matchMedia=()=>({matches:false});pickChord(6)");assert.equal(attacks.length,15,'rest stays silent/still');
- a.run('pickChord(7)');assert.equal(attacks.length,21,'phase includes the rest');
- a.run("choose('one-last-kiss');pickChord(0)");assert.equal(attacks.length,21);
- assert(!a.run("diagram('C',true)").includes('picked-string'));
+ const nodes=Array.from({length:8},()=>({active:false,classList:{}}));
+ for(const node of nodes){node.classList.add=()=>{node.active=true;};node.classList.remove=()=>{node.active=false;};}
+ a.element('picking-steps').querySelectorAll=()=>nodes;
+ a.run('pickView=null;render(0)');a.ready();
+ const active=()=>nodes.flatMap((node,i)=>node.active?[i]:[]);
+ a.state(1,6.844+.04);assert.deepEqual(active(),[0]);
+ a.state(1,7.1);assert.deepEqual(active(),[],'color pulse ends while chord continues');
+ a.state(1,9.901+3.058*7/8+.04);assert.deepEqual(active(),[7],'B7 upstroke is highlighted');
+ a.state(2,40);assert.deepEqual(active(),[]);
+ const video=a.current().video;a.current().video='ad';a.state(1,12.959);assert.deepEqual(active(),[]);
+ a.current().video=video;a.state(1,12.959+.04);assert.deepEqual(active(),[0]);
+ a.run("choose('one-last-kiss')");assert.equal(a.element('picking-rhythm').hidden,true);
+ assert(!a.run("diagram('C')").includes('picked-string'));
 });
 
-test('picking waits for the first chord onset and never reads a paused or foreign video clock',()=>{
- const a=app();a.run("choose('odoriko');events=[{t:6,c:'G',n:8},{t:10,c:'C',n:8},{t:14,c:'終了'}];last=-1;lastPickRun=-1");
- let attacks=0;a.element('cards').querySelectorAll=()=>[{dataset:{string:'1'},animate:()=>{attacks++;}}];
- a.ready();a.state(1,3);assert.equal(attacks,0);
- a.state(1,6);assert.equal(attacks,1);
- a.state(2,10);a.run('tick()');assert.equal(attacks,1);
- const video=a.current().video;a.current().video='ad';a.state(1,10);assert.equal(attacks,1);
- a.current().video=video;a.state(1,10);assert.equal(attacks,2);
+test('the blue progress fill grows from zero and resets at the next chord',()=>{
+ const a=app();a.ready();const [from,to]=a.run('[picking[0].from,picking[0].to]');
+ for(const ratio of [0,.25,.5,.99]){
+  a.state(1,from+(to-from)*ratio);
+  assert(Math.abs(parseFloat(a.element('progress').style.width)-ratio*100)<1e-8);
+ }
+ a.state(1,to);assert.equal(a.element('progress').style.width,'0%');
 });
 
 test('sync adjustment updates the first practice option and an unplayed cue',()=>{
