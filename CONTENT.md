@@ -56,4 +56,4 @@
 - Expansion Set:
 - Deferred or rejected areas / reasons:
 - Sources / freshness / maintenance:
-- Durable content decisions:
+- Durable content decisions: 初心者でも音楽・ギターを楽しむことを優先する。奏法は原曲への忠実さを必須にせず、演奏感を失わない簡略アレンジを使ってよい。練習用の奏法はその旨を示し、原曲を採譜したものと混同させない。
