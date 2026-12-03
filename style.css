@@ -29,11 +29,6 @@ output{font-variant-numeric:tabular-nums}
 .name h2{font-size:44px;letter-spacing:-1px;font-weight:600;line-height:1.1;margin:0;white-space:nowrap}
 .name h2.long-name{font-size:28px;letter-spacing:-.7px}.name h2.extended-name{font-size:23px}
 .diagram{min-width:0}.diagram>svg{width:100%;height:200px;display:block}
-#picking-rhythm:not([hidden]){display:grid;gap:6px;margin:0 0 12px}
-.picking-heading{display:flex;justify-content:space-between;gap:12px;font-size:11px;line-height:16px;color:var(--muted)}#picking-label{color:var(--ink);font-weight:500}
-.pick-pattern{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:360px}
-.pick-step{display:block;text-align:center;line-height:30px;border-radius:6px;color:#65656b;font-size:22px;font-weight:500;transition:background-color 40ms,color 40ms}.pick-gap{color:#86868b}
-.pick-step.is-playing{color:#fff;background:var(--blue);transition:none}
 .chord-ended{min-height:100px;grid-template-columns:1fr}
 .cue{height:40px;overflow:hidden;text-align:center;font-size:14px;line-height:20px;color:var(--ink);margin-top:4px}
 .beat-cue{white-space:nowrap}
@@ -71,4 +66,4 @@ svg text{text-anchor:middle;dominant-baseline:central;font-family:inherit}
  .section-label{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.video{border-radius:20px}.controls{margin-bottom:20px}.controls,.adjust{padding-top:16px}#msg{min-height:0;margin-bottom:4px}footer{min-height:56px}
 }
 @media(max-width:360px){.page-width{width:calc(100% - 28px)}.song-info h1{font-size:24px}.chord{padding-inline:12px}.buttons{gap:8px}#go{padding-inline:12px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pick-step{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

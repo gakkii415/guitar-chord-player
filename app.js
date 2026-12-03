@@ -6,7 +6,6 @@ const fingerColor='#0066cc';
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 let contentTime=0,syncing=false;
-let picking=[],pickView=null,pickNodes=[],pickActive=-1;
 const guitar=new GuitarAudio();
 let requestedRate=1,soundRequest=0;
 // Pixel coordinates measured on the original brown fretboard photograph.
@@ -53,7 +52,6 @@ function clearCardMotion(){
  const cards=$('cards');
  for(const animation of cards.getAnimations({subtree:true}))animation.cancel();
  cards.querySelector('.chord-exit')?.remove();
- setPickActive(-1);
 }
 function render(raw,animate=false){
  const motionAllowed=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,32 +97,6 @@ function render(raw,animate=false){
  $('countdown').textContent=next?remaining.toFixed(1)+'秒':'—';
  $('count-track').setAttribute('aria-valuenow',Math.round(percent));
  $('count-track').setAttribute('aria-valuetext',next?'切り替えまで'+remaining.toFixed(1)+'秒':'次のコードはありません');
- renderPicking(t);
-}
-function pickingRow(t){return picking.find(row=>t>=row.from&&t<row.to);}
-function setPickActive(slot){
- if(slot===pickActive)return;
- if(pickNodes[pickActive])pickNodes[pickActive].classList.remove('is-playing');
- if(pickNodes[slot])pickNodes[slot].classList.add('is-playing');
- pickActive=slot;
-}
-function renderPicking(t){
- // Preview the first chord's actual arrangement during the lead-in.
- const row=pickingRow(t)||(picking[0]&&t<picking[0].from?picking[0]:null);
- $('picking-rhythm').hidden=!row;
- if(!row){setPickActive(-1);pickView=null;return;}
- if(pickView===row)return;
- setPickActive(-1);pickView=row;
- $('picking-label').textContent=row.chord==='休み'?'休み':row.chord+' の弾き方';
- $('picking-feel').textContent=row.feel;
- const symbols={D:'↓',U:'↑','.':'·'},words={D:'ダウン',U:'アップ','.':'弾かずに待つ'};
- $('picking-steps').innerHTML=row.steps.map(step=>'<b class="pick-step'+(step.direction==='.'?' pick-gap':'')+'" aria-hidden="true">'+symbols[step.direction]+'</b>').join('');
- $('picking-steps').setAttribute('aria-label',row.chord+'：'+row.steps.map(step=>words[step.direction]).join('、'));
- pickNodes=[...$('picking-steps').querySelectorAll('.pick-step')];
-}
-function pickChord(t,rate=1){
- const row=pickingRow(t);
- setPickActive(row&&row===pickView?pickingPulse(row,t,rate):-1);
 }
 function practiceStart(){
  const first=events.find(e=>fingerings()[e.c]&&/[0-9]/.test(fingerings()[e.c][0]));
@@ -161,7 +133,6 @@ function tick(animate=true){
  contentTime=raw;syncing=true;
  render(raw,motion);playbackMessage('再生位置に同期中');
  const rate=player.getPlaybackRate?.()||1;
- pickChord(raw+shift,rate);
  guitar.sync(raw+shift,rate);
 }
 function adjust(delta){shift=Math.max(-10,Math.min(10,Math.round((shift+delta)*10)/10));save('sync:'+song.id,shift);$('offset').textContent=shift===0?'標準':Math.abs(shift).toFixed(1)+'秒'+(shift>0?'早':'遅');updateStartOption();guitar.stop();render(contentTime);}
@@ -172,12 +143,8 @@ function choose(id){song=songs.find(s=>s.id===id)||songs[0];events=song.events;
  song.displayFrets=Math.max(5,...events.flatMap(e=>fingerings()[e.c]?[...fingerings()[e.c][0]].filter(v=>v!=='x').map(v=>song.capo+Number(v)):[]));
  song.displayStart=song.capo?Math.max(1,Math.min(song.capo,song.displayFrets-4)):1;
 last=-1;lastRaw=null;contentTime=0;syncing=false;save('practice-song',song.id);$('song').value=song.id;
- setPickActive(-1);pickView=null;pickNodes=[];
- try{picking=makePickingScore(song,ref);}catch(error){picking=[];console.warn(error.message);}
  guitar.setSong(events,fingerings(),song.capo);
  $('song-title').textContent=song.title;$('artist').textContent=song.artist;document.title=song.title+'｜楽器演奏アプリ';
- $('picking-note').hidden=!picking.length;
- $('picking-rhythm').hidden=!picking.length;
  shift=Number(read('sync:'+song.id)??(song.id==='odoriko'?read('odoriko-sync'):0))||0;
  const start=practiceStart();
  $('watch').href='https://www.youtube.com/watch?v='+song.video;$('jump').replaceChildren(new Option(start>0?'最初のコードの3秒前':'0:00　最初から',String(start)));

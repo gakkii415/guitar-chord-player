@@ -32,7 +32,7 @@ function app(){
   this.destroy=()=>{};players.push(this);
  }};
  vm.createContext(context);
- for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','picking-score.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  const run=code=>vm.runInContext(code,context);
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
@@ -135,25 +135,8 @@ test('initial video cue and practice start button use the first playable chord m
  a.current().state=-1;a.ready();assert.equal(a.current().cued.startSeconds,a.run('practiceStart()'));
 });
 
-test('only the matching arrow lights at the stroke time; pauses and foreign clocks clear it',()=>{
- const a=app();a.run("choose('odoriko')");
- const nodes=Array.from({length:8},()=>({active:false,classList:{}}));
- for(const node of nodes){node.classList.add=()=>{node.active=true;};node.classList.remove=()=>{node.active=false;};}
- a.element('picking-steps').querySelectorAll=()=>nodes;
- a.run('pickView=null;render(0)');a.ready();
- const active=()=>nodes.flatMap((node,i)=>node.active?[i]:[]);
- a.state(1,6.844+.04);assert.deepEqual(active(),[0]);
- a.state(1,7.1);assert.deepEqual(active(),[],'color pulse ends while chord continues');
- a.state(1,9.901+3.058*7/8+.04);assert.deepEqual(active(),[7],'B7 upstroke is highlighted');
- a.state(2,40);assert.deepEqual(active(),[]);
- const video=a.current().video;a.current().video='ad';a.state(1,12.959);assert.deepEqual(active(),[]);
- a.current().video=video;a.state(1,12.959+.04);assert.deepEqual(active(),[0]);
- a.run("choose('one-last-kiss')");assert.equal(a.element('picking-rhythm').hidden,true);
- assert(!a.run("diagram('C')").includes('picked-string'));
-});
-
 test('the blue progress fill grows from zero and resets at the next chord',()=>{
- const a=app();a.ready();const [from,to]=a.run('[picking[0].from,picking[0].to]');
+ const a=app();a.ready();const [from,to]=a.run('events.filter(e=>fingerings()[e.c]).slice(0,2).map(e=>e.t)');
  for(const ratio of [0,.25,.5,.99]){
   a.state(1,from+(to-from)*ratio);
   assert(Math.abs(parseFloat(a.element('progress').style.width)-ratio*100)<1e-8);
