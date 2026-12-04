@@ -34,7 +34,7 @@ output{font-variant-numeric:tabular-nums}
 .beat-cue{white-space:nowrap}
 .cue-label{font-size:11px;color:var(--muted);margin-right:8px}
 .playback{position:sticky;top:20px}
-.timing{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:12px;color:var(--muted)}
+.timing{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin:0;padding:4px 0;background:var(--mist);font-size:12px;line-height:20px;color:var(--muted)}
 .track{height:8px;flex:1;display:flex;justify-content:flex-start;background:#dedee3;border-radius:4px;overflow:hidden}.track div{background:var(--blue);height:100%;width:0}
 #countdown{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink)}
 .diagram-guide{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;color:var(--muted);font-size:11px;margin:16px 0 0;line-height:1.6}
@@ -62,7 +62,7 @@ svg text{text-anchor:middle;dominant-baseline:central;font-family:inherit}
  .name h2{font-size:28px;letter-spacing:-.7px}.name h2.long-name{font-size:22px;letter-spacing:-.5px}.name h2.extended-name{font-size:18px}
  .diagram{display:contents}.diagram>svg{grid-area:board;height:auto}.cue{grid-area:cue;font-size:13px;text-align:right;margin-top:0}.playback{position:static}
  .chord-ended{grid-template-rows:auto;grid-template-areas:"name name"}
- .timing{margin:0 0 12px;gap:8px}.diagram-guide{justify-content:flex-start;font-size:10px;gap:4px 12px;margin-top:8px}
+ .timing{gap:8px}.diagram-guide{justify-content:flex-start;font-size:10px;gap:4px 12px;margin-top:8px}
  .section-label{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.video{border-radius:20px}.controls{margin-bottom:20px}.controls,.adjust{padding-top:16px}#msg{min-height:0;margin-bottom:4px}footer{min-height:56px}
 }
 @media(max-width:360px){.page-width{width:calc(100% - 28px)}.song-info h1{font-size:24px}.chord{padding-inline:12px}.buttons{gap:8px}#go{padding-inline:12px}}

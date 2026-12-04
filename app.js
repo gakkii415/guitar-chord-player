@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 function save(key,value){try{localStorage.setItem(key,value)}catch{}}
 const fingerColor='#0066cc';
+const timingMarkup='<div class="timing"><span>切り替えまで</span><div id="count-track" class="track" role="progressbar" aria-label="次のコードまで" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div><span id="countdown" aria-hidden="true"></span></div>';
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 let song,events,player,ready=false,last=-1,shift=0,lastRaw=null,diagramId=0;
 let contentTime=0,syncing=false;
@@ -64,18 +65,21 @@ function render(raw,animate=false){
   let previousNext=last+1;
   if(last>=0)while(previousNext<events.length&&events[previousNext].c===events[last].c)previousNext++;
   const advance=motionAllowed&&last>=0&&i===previousNext&&lastRaw!==null&&raw>=lastRaw&&raw-lastRaw<=.35;
-  const oldNext=advance?$('cards').children[1]:null;
-  const oldNextTop=oldNext?.getBoundingClientRect().top;
+  const oldRows=advance?[...$('cards').querySelectorAll(':scope > .chord')]:[];
+  const oldTops=oldRows.map(row=>row.getBoundingClientRect().top);
+  const oldNext=oldRows[1],oldNextTop=oldTops[1];
   const oldNextSurface=oldNext?getComputedStyle(oldNext).backgroundColor:null;
-  const outgoing=advance?$('cards').firstElementChild:null;
+  const outgoing=oldRows[0];
   const outgoingWidth=outgoing?.getBoundingClientRect().width;
   // Commit the new chord immediately. Motion never queues or delays playback/rendering.
-  $('cards').innerHTML=card(i,'現在のコード',true)+card(j,'次',false)+card(k,'その次',false);
+  $('cards').innerHTML=card(i,'現在のコード',true)+timingMarkup+card(j,'次',false)+card(k,'その次',false);
   last=i;
   if(advance&&oldNextTop!=null){
-   const rows=[...$('cards').children],distance=oldNextTop-rows[0].getBoundingClientRect().top;
+   const rows=[...$('cards').querySelectorAll(':scope > .chord')];
+   const distance=oldNextTop-rows[0].getBoundingClientRect().top;
    const timing={duration:120,easing:'ease-in-out'};
-   // Move the complete cards (surface, label, chord and neck) as a single queue.
+   // The meter stays at the current/next boundary. Only whole cards move.
+   // Measure each old slot: the meter makes the first interval longer than the others.
    // Keep the departing card only as an inaccessible visual until it exits.
    outgoing.classList.add('chord-exit');outgoing.removeAttribute('aria-current');
    outgoing.setAttribute('aria-hidden','true');outgoing.style.width=outgoingWidth+'px';
@@ -83,7 +87,9 @@ function render(raw,animate=false){
    const departure=outgoing.animate([{transform:'translateY(0)'},{transform:`translateY(${-distance}px)`}],timing);
    departure.onfinish=()=>outgoing.remove();
    rows.forEach((row,index)=>{
-    const start={transform:`translateY(${distance}px)`},end={transform:'translateY(0)'};
+    const rect=row.getBoundingClientRect();
+    const offset=oldTops[index+1]!=null?oldTops[index+1]-rect.top:rect.height+parseFloat(getComputedStyle($('cards')).rowGap);
+    const start={transform:`translateY(${offset}px)`},end={transform:'translateY(0)'};
     if(index===0){start.backgroundColor=oldNextSurface;end.backgroundColor=getComputedStyle(row).backgroundColor;}
     row.animate([start,end],timing);
    });
