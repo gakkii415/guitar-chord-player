@@ -32,7 +32,7 @@ function app(){
   this.destroy=()=>{};players.push(this);
  }};
  vm.createContext(context);
- for(const file of ['catalog.js','full-songs.js','timed-scores.js','score-timing.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['catalog.js','full-songs.js','timed-scores.js','additional-songs.js','score-timing.js','guitar-audio.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  const run=code=>vm.runInContext(code,context);
  const current=()=>players.at(-1);
  const ready=()=>current().options.events.onReady({target:current()});
@@ -130,7 +130,7 @@ test('initial video cue and practice start button use the first playable chord m
  }
  assert(starts.some(s=>s.start===0));assert(starts.some(s=>s.start>0));
  // Include non-playable entries; retain fractional timing and saved sync adjustment.
- a.run(`events=[{t:0,c:'待機'},{t:2,c:''},{t:4,c:'休み'},{t:10.25,c:'G'}];shift=.2`);
+ a.run(`choose('odoriko');events=[{t:0,c:'待機'},{t:2,c:''},{t:4,c:'休み'},{t:10.25,c:'G'}];shift=.2`);
  assert(Math.abs(a.run('practiceStart()')-7.05)<1e-10);
  a.current().state=-1;a.ready();assert.equal(a.current().cued.startSeconds,a.run('practiceStart()'));
 });
