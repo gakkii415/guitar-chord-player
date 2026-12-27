@@ -150,3 +150,14 @@ test('sync adjustment updates the first practice option and an unplayed cue',()=
  a.state(1,10);a.state(2,10);a.run('adjust(1)');assert.equal(a.current().time,10,'adjusting a played video must not seek it');
  assert.equal(Number(a.element('jump').children[0].value),initial-2);
 });
+
+test('external Christmas score keeps the previous practice selection',()=>{
+ const a=app(),picker=a.element('song'),before=picker.value;
+ let opened=false;
+ a.element('christmas-score').showModal=()=>{opened=true};
+ picker.value='external-christmas';
+ picker.onchange();
+ assert.ok(opened);
+ assert.equal(picker.value,before);
+ assert.equal(a.run('song.id'),before);
+});
